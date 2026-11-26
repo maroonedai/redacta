@@ -1,0 +1,36 @@
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme-id: 301
+  }
+}
+direction: up
+classes: {
+  strict: { style.stroke-width: 3 }
+  best: { style.stroke-dash: 3 }
+  ext: { shape: cylinder; style.stroke-dash: 5 }
+}
+core: "Redacta" { class: strict }
+hosting: "Redacta.Hosting" { class: strict }
+client: "Redacta.Client" { class: strict }
+azure: "Redacta.Azure" { class: best }
+ai: "Redacta.AI" { class: best }
+aspnet: "Redacta.AspNetCore" { class: best }
+image: "Redacta.Image" { class: best }
+dicom: "Redacta.Image.Dicom" { class: best }
+lang: "Azure AI Language" { class: ext }
+ocr: "Vision Read / Document Intelligence" { class: ext }
+chat: "IChatClient provider" { class: ext }
+
+hosting -> core
+client -> core
+azure -> core
+ai -> core
+image -> core
+dicom -> image
+aspnet -> hosting
+aspnet -> image
+client -> aspnet: "HTTP"
+azure -> lang: "HTTPS"
+image -> ocr: "HTTPS"
+ai -> chat

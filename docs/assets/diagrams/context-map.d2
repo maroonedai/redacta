@@ -1,0 +1,33 @@
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme-id: 301
+  }
+}
+classes: {
+  core: { style.stroke-width: 3 }
+  ctx: { style.stroke-width: 1 }
+  ext: { shape: cylinder; style.stroke-dash: 5 }
+}
+BC1: "BC1 Detection\n(Redacta)" { class: core }
+BC2: "BC2 Anonymization\n(Redacta)" { class: ctx }
+BC3: "BC3 NER Providers\n(Redacta.Azure, Redacta.AI)" { class: ctx }
+BC4: "BC4 Image Redaction\n(Redacta.Image, .Dicom)" { class: ctx }
+BC5: "BC5 Remote Access\n(Redacta.AspNetCore, Redacta.Client)" { class: ctx }
+BC6: "BC6 Hosting\n(Redacta.Hosting)" { class: ctx }
+AzLang: "Azure AI Language" { class: ext }
+Chat: "IChatClient" { class: ext }
+Ocr: "Vision Read / Document Intelligence" { class: ext }
+Dicom: "fo-dicom" { class: ext }
+
+BC1 <-> BC2: "shared kernel"
+BC3 -> BC1: "conformist"
+BC3 -> AzLang: "ACL"
+BC3 -> Chat: "ACL"
+BC4 -> BC1: "customer-supplier"
+BC4 -> Ocr: "ACL"
+BC4 -> Dicom: "ACL"
+BC5 -> BC1: "OHS / PL"
+BC5 -> BC2: "OHS / PL"
+BC5 -> BC4: "OHS / PL"
+BC6 -> BC1: "composition"
