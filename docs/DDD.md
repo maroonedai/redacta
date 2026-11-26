@@ -387,7 +387,7 @@ OCR pre-processing (upstream OpenCV filters) and PDF redaction are out of v1 (S8
 3. **REM-3 (hybrid).** The client MUST run the regex recognizers locally and call the server only for NER entities (decision 14). For client calls, the server MUST run only the remote recognizers. The client MUST merge local and remote findings, deduplicate them (DET-5), and then apply the threshold (DET-6) and the allow list (DET-8) (D9). The NER entity list the client routes to the server is a static list shipped in the client per contract version (D11).
 4. **REM-4.** Serialization MUST use `System.Text.Json` with source generation (decision 14) and be AOT and trimming safe (decision 17).
 5. **REM-5.** Contract offsets MUST be UTF-16 (DET-2), so a .NET client and server agree without conversion.
-6. **REM-6 (versioning).** Routes MUST be versioned under `/redacta/v1/...`. Changes within a version MUST be additive only. The server MUST serve the current and the previous contract version (D11). Version 1 has exactly four routes: `POST /redacta/v1/analyze`, `POST /redacta/v1/anonymize`, `POST /redacta/v1/deanonymize` (F1) and `POST /redacta/v1/image/redact` (F8). There MUST NOT be a DICOM endpoint (F8).
+6. **REM-6 (versioning).** Routes MUST be versioned under `/redacta/v1/...`. Changes within a version MUST be additive only. From contract v2 onward, the server MUST serve the current and the previous contract version (D11); deferred while only v1 exists (PRD decision 80). Version 1 has exactly four routes: `POST /redacta/v1/analyze`, `POST /redacta/v1/anonymize`, `POST /redacta/v1/deanonymize` (F1) and `POST /redacta/v1/image/redact` (F8). There MUST NOT be a DICOM endpoint (F8).
 7. **REM-7 (images).** Image requests MUST use `multipart/form-data` (D11) and follow IMG-8.
 8. **REM-8 (limits).** Default request limits MUST be 1 MB for text and 10 MB for images, configurable by the host (D11). Rate limiting is left to the host.
 9. **REM-9 (no user regex).** HTTP endpoints MUST NOT accept user-supplied regex, to prevent ReDoS (D11). This covers ad-hoc pattern recognizers and the `regex` allow-list mode on the wire.
@@ -438,15 +438,16 @@ Generic context, with no aggregates, entities, repositories or domain services.
 |---|---|---|---|
 | Domain | `RecognizerResult`, `Pattern`, regex and checksum recognizers, registry, deduplication, context enhancer, operators, conflict resolution | `Redacta` | The BCL (`System.Text.RegularExpressions`, `System.Security.Cryptography`, `System.Globalization`, `System.Diagnostics`), `Microsoft.Extensions.Logging.Abstractions` (D13) and libphonenumber-csharp 9.0.44, Apache-2.0 (subject to the S4 spike) |
 | Application | `IPiiAnalyzer`, `IAnonymizer`, `IDeanonymizer` (per-request orchestration) | `Redacta` | Domain |
-| Infrastructure | Adapters: Azure AI Language (`Azure.AI.TextAnalytics` 5.3.0), `IChatClient`, Azure AI Vision and Azure Document Intelligence (`IOcrEngine`), SkiaSharp, fo-dicom (MS-PL) | `Redacta.Azure`, `Redacta.AI`, `Redacta.Image`, `Redacta.Image.Dicom` | Domain and Application (implement `IRecognizer` and `IOcrEngine`) |
+| Infrastructure | Adapters: Azure AI Language (`Azure.AI.TextAnalytics` 5.3.0), `IChatClient`, Azure AI Vision and Azure Document Intelligence (`IOcrEngine`), SkiaSharp, fo-dicom (MS-PL) | `Redacta.Azure`, `Redacta.AI`, `Redacta.Image`, `Redacta.Image.Dicom` | Domain and Application (implement `IRecognizer` and `IOcrEngine`); Composition for builder extensions (decision 78) |
 | Client/Presentation | HTTP endpoints and typed client | `Redacta.AspNetCore`, `Redacta.Client` | Application (`Redacta.Client` also includes the Domain for local regex) |
 | Composition | `AddRedacta` and options | `Redacta.Hosting` | Application |
 
 Rule: dependencies point toward `Redacta`, never the other way. `Redacta` does not know Azure, SkiaSharp, ASP.NET Core or DI.
 
-Package graph derived from decisions 14 and 17 and answers S12 and D14:
+Package graph derived from decisions 14, 17 and 78 and answers S12 and D14:
 
-- `Redacta.Azure`, `Redacta.AI`, `Redacta.Image`, `Redacta.Hosting` and `Redacta.Client` depend on `Redacta`.
+- `Redacta.Hosting` and `Redacta.Client` depend on `Redacta`.
+- `Redacta.Azure`, `Redacta.AI` and `Redacta.Image` depend on `Redacta.Hosting`, because their builder extensions need the builder type returned by `AddRedacta()` and `Redacta` holds no DI abstractions (decision 78). `Redacta.Hosting` MUST NOT reference any provider package.
 - `Redacta.Image.Dicom` depends on `Redacta.Image`.
 - `Redacta.AspNetCore` depends on `Redacta` and `Redacta.Image`, so SkiaSharp ships in every host; the Linux native-assets package for SkiaSharp MUST be documented (S12). There is no ninth package.
 - Both `IOcrEngine` implementations live in `Redacta.Image` (S9, S12).

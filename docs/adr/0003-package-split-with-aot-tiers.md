@@ -26,16 +26,16 @@ Redacta brings in heavy, optional dependencies: the Azure SDKs, Microsoft.Extens
 
 Chosen option: "Eight packages with AOT tiers", because it is the only option that keeps client builds free of heavy dependencies without promising AOT safety for third-party libraries we don't control.
 
-| Package | Contents | AOT/trim tier |
-|---|---|---|
-| `Redacta` | analyzer, recognizers, context enhancer, anonymizer operators, deanonymize | strict |
-| `Redacta.Hosting` | `AddRedacta` and options binding | strict |
-| `Redacta.Client` | typed `HttpClient` implementing `IPiiAnalyzer`/`IAnonymizer`/`IDeanonymizer` | strict |
-| `Redacta.Azure` | `AzureLanguageRecognizer` | best-effort |
-| `Redacta.AI` | `LlmRecognizer` over `IChatClient` | best-effort |
-| `Redacta.AspNetCore` | `MapRedacta` endpoints; depends on `Redacta.Image` | best-effort |
-| `Redacta.Image` | image redaction, `IOcrEngine`, Azure AI Vision Read engine, Azure Document Intelligence Read engine (see ADR-0012), SkiaSharp | best-effort |
-| `Redacta.Image.Dicom` | DICOM redaction via fo-dicom | best-effort |
+| Package | Contents | Depends on (Redacta packages) | AOT/trim tier |
+|---|---|---|---|
+| `Redacta` | analyzer, recognizers, context enhancer, anonymizer operators, deanonymize | none | strict |
+| `Redacta.Hosting` | `AddRedacta` and options binding | `Redacta` | strict |
+| `Redacta.Client` | typed `HttpClient` implementing `IPiiAnalyzer`/`IAnonymizer`/`IDeanonymizer` | `Redacta` | strict |
+| `Redacta.Azure` | `AzureLanguageRecognizer`, `AddAzureLanguage` builder extension | `Redacta.Hosting` | best-effort |
+| `Redacta.AI` | `LlmRecognizer` over `IChatClient`, its builder extension | `Redacta.Hosting` | best-effort |
+| `Redacta.AspNetCore` | `MapRedacta` endpoints | `Redacta.Hosting`, `Redacta.Image` | best-effort |
+| `Redacta.Image` | image redaction, `IOcrEngine`, Azure AI Vision Read engine, Azure Document Intelligence Read engine (see ADR-0012), SkiaSharp, its builder extension | `Redacta.Hosting` | best-effort |
+| `Redacta.Image.Dicom` | DICOM redaction via fo-dicom | `Redacta.Image` | best-effort |
 
 Rules:
 
@@ -45,6 +45,9 @@ Rules:
 4. Best-effort packages SHOULD enable the analyzers and document any known warnings rather than suppress them.
 5. Core `Redacta` MUST NOT depend on any other Redacta package.
 6. There MUST NOT be a ninth package for the ASP.NET Core image endpoint (`POST /redacta/v1/image/redact`). `Redacta.AspNetCore` references `Redacta.Image` directly, and the README MUST document the SkiaSharp Linux native-assets package for hosts.
+7. Package references MUST follow only these edges: `Redacta.Hosting` → `Redacta`; `Redacta.Client` → `Redacta`; `Redacta.Azure`, `Redacta.AI` and `Redacta.Image` → `Redacta.Hosting`; `Redacta.Image.Dicom` → `Redacta.Image`; `Redacta.AspNetCore` → `Redacta.Hosting` and `Redacta.Image`. `Redacta.Hosting` MUST NOT reference any provider package (`Redacta.Azure`, `Redacta.AI`, `Redacta.Image`, `Redacta.Image.Dicom`). Provider packages reference `Redacta.Hosting` because their builder extensions (e.g. `services.AddRedacta().AddAzureLanguage(...)`) need the builder type, and core `Redacta` holds no DI abstractions.
+
+Amendment (2026-11-26): provider packages `Redacta.Azure`, `Redacta.AI` and `Redacta.Image` previously referenced core `Redacta` directly. They now reference `Redacta.Hosting` so they can ship builder extensions on the type returned by `AddRedacta()`; the "Depends on" column and rule 7 were added. Recorded as PRD decision 78.
 
 ### Positive Consequences
 

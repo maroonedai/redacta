@@ -31,7 +31,7 @@ Rules:
 1. Azure credentials and encryption keys MUST exist only on the server side.
 2. The endpoints MUST accept the same request and response contracts that `Redacta.Client` sends (see ADR-0009).
 3. Routes MUST be versioned as `/redacta/v1/...`. Changes within a contract version MUST be additive only.
-4. The server MUST support the current and the previous contract version at the same time.
+4. From contract v2 onward, the server MUST support the current and the previous contract version at the same time. While only v1 exists this rule is deferred (PRD decision 80).
 5. Images MUST be uploaded as `multipart/form-data`.
 6. Default request limits MUST be 1 MB for text and 10 MB for images, and both MUST be configurable.
 7. The endpoints MUST NOT accept user-supplied regex patterns or ad-hoc recognizers (ReDoS risk).
