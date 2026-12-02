@@ -27,7 +27,7 @@ Chosen option: "`net10.0` only", because it is the supported LTS release and avo
 Rules:
 
 1. Packages MUST target `net10.0` only in v1.
-2. When `net12.0` (the next LTS) ships, packages MUST add it as a target.
+2. When `net12.0` (the next even-numbered release, LTS under Microsoft's release policy) ships, packages MUST add it as a target (corrected 2026-12-01).
 3. Packages MUST drop `net10.0` when .NET 10 reaches end of support.
 
 ### Positive Consequences

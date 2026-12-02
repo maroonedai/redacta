@@ -34,18 +34,18 @@ Chosen option: "Eight packages with AOT tiers", because it is the only option th
 | `Redacta.Azure` | `AzureLanguageRecognizer`, `AddAzureLanguage` builder extension | `Redacta.Hosting` | best-effort |
 | `Redacta.AI` | `LlmRecognizer` over `IChatClient`, its builder extension | `Redacta.Hosting` | best-effort |
 | `Redacta.AspNetCore` | `MapRedacta` endpoints | `Redacta.Hosting`, `Redacta.Image` | best-effort |
-| `Redacta.Image` | image redaction, `IOcrEngine`, Azure AI Vision Read engine, Azure Document Intelligence Read engine (see ADR-0012), SkiaSharp, its builder extension | `Redacta.Hosting` | best-effort |
+| `Redacta.Image` | image redaction, `IOcrEngine`, Azure AI Vision Read engine, Azure Document Intelligence Read engine (see ADR-0018; corrected 2026-12-01), SkiaSharp, its builder extension | `Redacta.Hosting` | best-effort |
 | `Redacta.Image.Dicom` | DICOM redaction via fo-dicom | `Redacta.Image` | best-effort |
 
 Rules:
 
-1. Strict-tier packages MUST build with zero trim and AOT analyzer warnings (`IsAotCompatible=true`), and CI SHOULD publish a Native AOT smoke app that references them.
+1. Strict-tier packages MUST build with zero trim and AOT analyzer warnings (`IsAotCompatible=true`), and CI SHOULD publish a Native AOT smoke app that references them. (Refined: now MUST, see ADR-0023.)
 2. `Redacta.Hosting` MUST bind options without reflection (the configuration binding source generator).
 3. `Redacta.Client` MUST serialize with `System.Text.Json` source generation.
 4. Best-effort packages SHOULD enable the analyzers and document any known warnings rather than suppress them.
 5. Core `Redacta` MUST NOT depend on any other Redacta package.
-6. There MUST NOT be a ninth package for the ASP.NET Core image endpoint (`POST /redacta/v1/image/redact`). `Redacta.AspNetCore` references `Redacta.Image` directly, and the README MUST document the SkiaSharp Linux native-assets package for hosts.
-7. Package references MUST follow only these edges: `Redacta.Hosting` → `Redacta`; `Redacta.Client` → `Redacta`; `Redacta.Azure`, `Redacta.AI` and `Redacta.Image` → `Redacta.Hosting`; `Redacta.Image.Dicom` → `Redacta.Image`; `Redacta.AspNetCore` → `Redacta.Hosting` and `Redacta.Image`. `Redacta.Hosting` MUST NOT reference any provider package (`Redacta.Azure`, `Redacta.AI`, `Redacta.Image`, `Redacta.Image.Dicom`). Provider packages reference `Redacta.Hosting` because their builder extensions (e.g. `services.AddRedacta().AddAzureLanguage(...)`) need the builder type, and core `Redacta` holds no DI abstractions.
+6. There MUST NOT be a ninth package for the ASP.NET Core image endpoint (`POST /redacta/v1/image/redact`). `Redacta.AspNetCore` references `Redacta.Image` directly, and the README MUST document the SkiaSharp Linux native-assets package for hosts. (Refined: from `Redacta.AspNetCore` 1.0.0 only, see ADR-0025.)
+7. Package references MUST follow only these edges: `Redacta.Hosting` → `Redacta`; `Redacta.Client` → `Redacta`; `Redacta.Azure`, `Redacta.AI` and `Redacta.Image` → `Redacta.Hosting`; `Redacta.Image.Dicom` → `Redacta.Image`; `Redacta.AspNetCore` → `Redacta.Hosting` and `Redacta.Image`. `Redacta.Hosting` MUST NOT reference any provider package (`Redacta.Azure`, `Redacta.AI`, `Redacta.Image`, `Redacta.Image.Dicom`). Provider packages reference `Redacta.Hosting` because their builder extensions (e.g. `services.AddRedacta().AddAzureLanguage(...)`) need the builder type, and core `Redacta` holds no DI abstractions. (Refined: the `Redacta.AspNetCore` → `Redacta.Image` edge starts at 1.0.0, see ADR-0025.)
 
 Amendment (2026-11-26): provider packages `Redacta.Azure`, `Redacta.AI` and `Redacta.Image` previously referenced core `Redacta` directly. They now reference `Redacta.Hosting` so they can ship builder extensions on the type returned by `AddRedacta()`; the "Depends on" column and rule 7 were added. Recorded as PRD decision 78.
 
@@ -86,5 +86,5 @@ Amendment (2026-11-26): provider packages `Redacta.Azure`, `Redacta.AI` and `Red
 
 ## Links
 
-* Refined by ADR-0014
-* Related: ADR-0012
+* Refined by ADR-0014, ADR-0023, ADR-0025
+* Related: ADR-0018

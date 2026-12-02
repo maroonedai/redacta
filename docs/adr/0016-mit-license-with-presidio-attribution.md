@@ -6,7 +6,7 @@
 
 ## Context and Problem Statement
 
-Redacta is a port of Presidio. Presidio is MIT licensed ("Copyright (c) Presidio Contributors") and ships a `NOTICE` file. Presidio was originally created by Microsoft and is now community-governed under the `data-privacy-stack` organization (upstream `docs/project_transition.md`). Redacta also redistributes third-party packages under their own licenses, among them fo-dicom (MS-PL). Which license should Redacta use, and how should it credit Presidio and its dependencies?
+Redacta is a port of Presidio. Presidio is MIT licensed ("Copyright (c) Presidio Contributors.") and ships a `NOTICE` file. Presidio was originally created by Microsoft and is now community-governed under the `data-privacy-stack` organization (upstream [project_transition.md](https://github.com/data-privacy-stack/presidio/blob/main/docs/project_transition.md)) (corrected 2026-12-01). Redacta also redistributes third-party packages under their own licenses, among them fo-dicom (MS-PL). Which license should Redacta use, and how should it credit Presidio and its dependencies?
 
 ## Decision Drivers
 
@@ -27,11 +27,11 @@ Chosen option: "MIT with Presidio attribution", because it matches upstream, is 
 
 Rules:
 
-1. The repo MUST include Presidio's MIT copyright and permission notice, and the content of its NOTICE file.
+1. The repo MUST include Presidio's MIT copyright and permission notice, and the content of its NOTICE file. (Refined: the NOTICE file is not copied, see ADR-0021 rule 3.)
 2. Package IDs MUST NOT contain "Presidio".
 3. The README MUST describe Redacta as a "port of Presidio (originally created by Microsoft); not affiliated with Microsoft".
 4. The README MUST NOT describe Presidio as a current Microsoft project.
-5. The repo MUST include a third-party notices file listing each redistributed dependency with its license, including fo-dicom (MS-PL), SkiaSharp (MIT) and, if adopted after its spike, libphonenumber-csharp (Apache-2.0).
+5. The repo MUST include a third-party notices file listing each redistributed dependency with its license, including fo-dicom (MS-PL), SkiaSharp (MIT) and, if adopted after its spike, libphonenumber-csharp (Apache-2.0). (Refined: direct references only; transitive packages carry their own notices, see PRD decision 106.)
 6. Redacta's own MIT license MUST use the copyright line "Copyright (c) Redacta contributors". No personal names appear in the license or package metadata; authorship is "maroonedai maintainers".
 
 ### Positive Consequences
@@ -62,4 +62,5 @@ Rules:
 
 ## Links
 
+* Refined by ADR-0021
 * Upstream LICENSE and NOTICE: https://github.com/data-privacy-stack/presidio

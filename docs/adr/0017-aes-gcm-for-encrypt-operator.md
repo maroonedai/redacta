@@ -29,7 +29,7 @@ Chosen option: "AES-GCM", because it is the only option that authenticates the c
 Rules:
 
 1. The `encrypt` operator MUST use AES-GCM. Redacta MUST NOT offer AES-CBC.
-2. Each encryption MUST use a fresh random 96-bit nonce and a 128-bit tag, and the nonce and tag MUST travel with the ciphertext so `decrypt` needs only the key.
+2. Each encryption MUST use a fresh random 96-bit nonce and a 128-bit tag, and the nonce and tag MUST travel with the ciphertext so `decrypt` needs only the key. The cipher MUST be created with `new AesGcm(key, tagSizeInBytes: 16)`; the `AesGcm(key)` constructor is obsolete since .NET 8 (SYSLIB0053) (corrected 2026-12-01).
 3. `decrypt` MUST fail with an exception when tag verification fails. It MUST NOT return unauthenticated plaintext.
 4. Keys MUST be 128, 192 or 256 bits, the sizes `AesGcm` accepts.
 5. For `/anonymize` and deanonymization over HTTP, the key MUST come from server configuration only. Requests MUST NOT carry a key.

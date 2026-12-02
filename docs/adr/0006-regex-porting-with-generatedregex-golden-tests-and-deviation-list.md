@@ -6,7 +6,7 @@
 
 ## Context and Problem Statement
 
-v1 ports all 18 upstream countries (77 recognizer files) plus the generic recognizers, and the anonymizer operators. Upstream uses the third-party Python `regex` module (`import regex as re` in `pattern_recognizer.py`) with default flags `DOTALL | MULTILINE | IGNORECASE`. .NET `Regex` differs from it in some ways. Python's `regex` supports syntax .NET lacks, such as possessive quantifiers, and case folding and `\b`/`\w` behavior can differ. How should regexes be ported, and what counts as "correct" for the analyzer and the anonymizer?
+v1 ports all 18 upstream countries (78 recognizer files) plus the generic recognizers, and the anonymizer operators (corrected 2026-12-01). Upstream uses the third-party Python `regex` module (`import regex as re` in `pattern_recognizer.py`) with default flags `DOTALL | MULTILINE | IGNORECASE`. .NET `Regex` differs from it in some ways. Python's `regex` supports syntax .NET lacks, such as possessive quantifiers, and case folding and `\b`/`\w` behavior can differ. How should regexes be ported, and what counts as "correct" for the analyzer and the anonymizer?
 
 ## Decision Drivers
 
@@ -34,9 +34,9 @@ Rules:
 3. Upstream expected score ranges MUST be reported by the test run but MUST NOT fail it.
 4. Each deviation entry MUST name the upstream test, the expected and actual result, and the reason (for example a .NET regex semantic difference, or no lemma, see ADR-0005).
 5. Expected results MUST come from upstream test files. Python MUST NOT run anywhere in the build or tests.
-6. Upstream's default flags MUST map to `RegexOptions.IgnoreCase | Singleline | Multiline`. Patterns SHOULD add `CultureInvariant`.
+6. Upstream's default flags MUST map to `RegexOptions.IgnoreCase | Singleline | Multiline`. Patterns SHOULD add `CultureInvariant`. (Refined: now MUST, see ADR-0022.)
 7. Built-in patterns MUST use `[GeneratedRegex]`. User-supplied patterns (ad-hoc recognizers in code) MAY use runtime `Regex`.
-8. The repo MUST record the upstream commit SHA that was ported, and each release SHOULD review the upstream diff since that SHA. The v1 baseline is `1d597a971e5a4c2945b73a0605f08f725d6e0378` (2026-11-24, presidio-analyzer 2.2.366).
+8. The repo MUST record the upstream commit SHA that was ported, and each release SHOULD review the upstream diff since that SHA. (Refined: now MUST, see ADR-0024.) The v1 baseline is `1d597a971e5a4c2945b73a0605f08f725d6e0378` (2026-11-24, presidio-analyzer 2.2.366).
 9. Every regex match MUST run with a timeout. Built-in `[GeneratedRegex]` patterns MUST use a fixed 1-second timeout set at compile time. User-supplied patterns MUST use the timeout from options, which defaults to 1 second.
 10. A pattern that times out MUST be skipped for that call, and a warning MUST be logged. The warning MUST NOT contain the input text or any matched value.
 
@@ -49,7 +49,7 @@ Rules:
 ### Negative Consequences
 
 * Python `regex`-only syntax must be rewritten by hand, at the risk of subtle changes.
-* With more than 100 recognizer files, there are many test cases to port. It is the largest work item in v1.
+* With about 88 recognizer files to port (101 `.py` files under `predefined_recognizers/`), there are many test cases to port (corrected 2026-12-01). It is the largest work item in v1.
 * Test expectations stay fixed at the recorded SHA. Upstream fixes after that point are missed until the next review.
 * `[GeneratedRegex]` takes its timeout as a compile-time attribute argument, so the timeout of built-in patterns is fixed at 1 second and cannot be changed through options (rule 9). Only user-supplied patterns honor the configured value.
 * A skipped pattern silently lowers recall for that call. Only the logged warning shows it.
@@ -79,4 +79,5 @@ Rules:
 ## Links
 
 * Refines ADR-0001
+* Refined by ADR-0022, ADR-0024
 * Related: ADR-0008 (HTTP endpoints do not accept user-supplied regex)

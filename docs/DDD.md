@@ -26,8 +26,8 @@
 | **Span** | Half-open range `[Start, End)` of offsets into the analyzed text. In .NET these are UTF-16 code units. | Range, position |
 | **Score** | Confidence from 0 to 1 that the span is of the entity type. | Confidence (Azure), probability |
 | **Score threshold** | Minimum score for a finding to be reported. Resolved in this order: per request, per recognizer and entity, recognizer default, analyzer default. | Min score, cutoff |
-| **Context words** | Words associated with a recognizer that raise the score when they appear near the span. Redacta writes the Spanish ones for the generic and Spain recognizers (decision 5, S6). | Keywords, hints |
-| **Context enhancer** | Step that raises the score using context words inside a window of lowercased words. Replaces spaCy lemmas (decision 14). | Lemma enhancer (upstream), booster |
+| **Context words** | Words associated with a recognizer that raise the score when they appear near the span. Spanish ones cover the generic and Spain recognizers: ported from upstream where upstream has them, written by Redacta for the rest (decisions 5 and 82, S6). | Keywords, hints |
+| **Context enhancer** | Step that raises the score using context words inside a window of lowercased words. Replaces spaCy lemmas (decision 49, ADR-0005). | Lemma enhancer (upstream), booster |
 | **Analysis explanation** (`AnalysisExplanation`) | Trace of why a finding was detected (recognizer, pattern, validation, context word). Returned only on request. | Decision process, debug info |
 | **Registry** (`RecognizerRegistry`) | Set of available recognizers, filterable by language and entity type. | Catalog, recognizer store |
 | **Country recognizer** | Recognizer tagged with a lowercase ISO 3166-1 alpha-2 code (`us`, `es`...). There are 18 countries (decision 10). Those for countries outside en/es are language-agnostic (S5). All are on by default; an app may opt into a subset via `options.Countries`. | Locale recognizer |
@@ -41,7 +41,7 @@
 | **Conflict resolution strategy** (`ConflictResolutionStrategy`) | Rule for resolving overlapping spans before operating: `MergeSimilarOrContained` (default) or `RemoveIntersections`. | Overlap policy |
 | **Operator result** (`OperatorResult`) | Operated item: span in the output text, entity type, new text and operator. | Anonymized item |
 | **Anonymizer result** (`AnonymizerResult`) | Output text + list of `OperatorResult` (D12). Equivalent to upstream `EngineResult`. | EngineResult |
-| **OCR engine** (`IOcrEngine`) | Extracts words with bounding boxes from an image. Two implementations: Azure AI Vision Read (default) and Azure Document Intelligence Read (opt-in through the builder extension `UseDocumentIntelligenceOcr`) (S9). | OCR, TesseractOCR (upstream) |
+| **OCR engine** (`IOcrEngine`) | Extracts words with bounding boxes from an image. Two implementations: Azure Document Intelligence Read (default) and Azure AI Vision Read (opt-in through the builder extension `UseVisionReadOcr`, retiring 2028-09-25) (S9, decision 81). | OCR, TesseractOCR (upstream) |
 | **Bounding box** | Rectangle in pixels (`Left`, `Top`, `Width`, `Height`) of an OCR word. | Bbox, region |
 | **Image finding** (`ImageRecognizerResult`) | Finding + bounding box. | Image match |
 | **Image redaction** (`IImageRedactor`) | Painting solid-color rectangles over the PII bounding boxes on a copy of a PNG or JPEG image. | Blur, masking |
@@ -58,8 +58,8 @@
 
 | Subdomain | Type | Why |
 |---|---|---|
-| PII detection (regex and checksum recognizers, orchestration, en/es context enhancer, thresholds, deduplication) | **Core** | This is where the value is: Presidio parity in pure .NET, AOT, also on the client (decisions 1, 12, 17). Holds the largest ported volume (about 125 recognizers, 77 of them country-specific) and the largest risk (Python `regex` semantics versus .NET). |
-| Text anonymization (operators, conflict resolution, deanonymization) | **Supporting** | Required for the full use case, but a bounded algorithm (2.6k upstream lines) with no differentiating advantage. |
+| PII detection (regex and checksum recognizers, orchestration, en/es context enhancer, thresholds, deduplication) | **Core** | This is where the value is: Presidio parity in pure .NET, AOT, also on the client (decisions 1, 12, 17). Holds the largest ported volume (88 recognizer files, 78 of them country-specific; 85 define a `PatternRecognizer`, the exceptions being the phone recognizers and `kr_frn_recognizer.py`) and the largest risk (Python `regex` semantics versus .NET). |
+| Text anonymization (operators, conflict resolution, deanonymization) | **Supporting** | Required for the full use case, but a bounded algorithm (about 2.6k upstream lines including its `app.py`) with no differentiating advantage. |
 | NER provider mapping (Azure categories and LLM labels to canonical entity types; chunking) | **Supporting** | The NER model is bought (Azure, IChatClient). What Redacta owns is the ACL: mapping (decision 11) and chunking (decision 18). |
 | Image and DICOM redaction | **Supporting** | Composes detection + OCR + drawing. OCR (Azure AI Vision, Azure Document Intelligence), drawing (SkiaSharp) and DICOM (fo-dicom) are existing packages. |
 | Remote access (endpoints + hybrid client) | **Supporting** | Enables WASM/MAUI without keys on the client (decision 16). Small own contract. |
@@ -91,11 +91,11 @@
 | BC1 Detection | BC3 NER providers | Conformist: BC3 implements `IRecognizer` |
 | Azure AI Language PII, `IChatClient` | BC3 NER providers | ACL |
 | BC1 Detection | BC4 Image redaction | Customer-Supplier: BC4 consumes `IPiiAnalyzer` |
-| Azure AI Vision Read (default), Azure Document Intelligence Read (opt-in), SkiaSharp, fo-dicom | BC4 Image redaction | ACL (`IOcrEngine` for both OCR engines) |
+| Azure Document Intelligence Read (default), Azure AI Vision Read (opt-in), SkiaSharp, fo-dicom | BC4 Image redaction | ACL (`IOcrEngine` for both OCR engines) |
 | BC1, BC2, BC4 | BC5 `Redacta.AspNetCore` | Open Host Service with a Published Language (versioned JSON) |
 | BC5 `Redacta.AspNetCore` | BC5 `Redacta.Client` | Conformist to the Published Language |
 | BC1 Detection | BC5 `Redacta.Client` | Shared Kernel: the client runs BC1 locally |
-| BC3, BC4 | BC6 Hosting | Builder extensions on `AddRedacta` (e.g. `AddAzureLanguage`, `UseDocumentIntelligenceOcr`) |
+| BC3, BC4 | BC6 Hosting | Builder extensions on `AddRedacta` (e.g. `AddAzureLanguage`, `UseVisionReadOcr`) |
 | BC6 Hosting | BC1, BC2 | Composition only, no model |
 
 **Shared kernel**
@@ -130,22 +130,24 @@ Redacta is a stateless library with no persistence. The "aggregates" are consist
 6. **DET-6 (threshold).** Precedence: request threshold, then the recognizer's threshold for the entity type, then the recognizer's `default`, then the analyzer default (default 0). The threshold MUST be applied **before** deduplication (`analyzer_engine.py:336-339, 486-546`).
 7. **DET-7 (context).**
    1. Defaults MUST match upstream: factor +0.35, minimum 0.4 after the boost, ceiling 1.0, window of 5 words before and 0 after, substring matching (`lemma_context_aware_enhancer.py:35-42, 163-166`).
-   2. A word in the window MUST be a maximal run of letters or digits, lowercased. There is no stop-word list (D3). This replaces spaCy lemmas (decision 14).
+   2. A word in the window MUST be a maximal run of letters or digits, lowercased. There is no stop-word list (D3). This replaces spaCy lemmas (decision 49, ADR-0005).
    3. A finding already marked as enhanced by its recognizer MUST NOT receive a second boost (`lemma_context_aware_enhancer.py:143-148`).
    4. Recognizers without context words MUST be skipped (`:136-141`).
-   5. Spanish context words are Redacta's own and MUST be supplied only for the generic recognizers and the Spain recognizers (decision 5, S6). Country recognizers outside en/es keep their upstream native context words (S5).
+   5. Spanish context words MUST be supplied only for the generic recognizers and the Spain recognizers (decision 5, S6). Upstream's Spanish words (Spain recognizers, `CreditCardRecognizer`) are ported unchanged; Redacta writes the rest (decision 82, ADR-0019). Country recognizers outside en/es keep their upstream native context words (S5). Every Spanish context word MUST have a Redacta test (decision 100, ADR-0027).
+   6. A context word with two or more parts, split at whitespace, hyphens and slashes, is a phrase. It MUST match the window's text with its parts in order, joined only by whitespace or one hyphen or slash, with optional whitespace around the hyphen or slash; it MUST start at a word boundary, end inside the window and not overlap the finding, and a typographic apostrophe MUST match a straight one. A comma or full stop between parts MUST prevent the match. The last part MAY be the start of a longer word in substring mode. A finding MUST be boosted at most once (decisions 99 and 102, ADR-0026).
+   7. Context words MUST be matched as written, not normalized; a single word containing `#`, a trailing space or a Thai combining mark never matches a window word. Upstream may still boost a glued form such as `Passport#123456789` through spaCy substring matching, so such cases go on the deviation list (decisions 103 and 104, ADR-0026).
 8. **DET-8 (allow list).** The allow list is applied after deduplication, in `exact` or `regex` mode. Any other mode MUST throw (`analyzer_engine.py:341-351, 548-603`).
 9. **DET-9 (registry).** Supported languages in v1: `en` and `es` (decision 5).
-   1. A request without a language, or with an unsupported language, MUST throw (`recognizer_registry/recognizer_registry.py:213-217, 258-259`; D2).
+   1. A request without a language, or with an unsupported language, MUST throw (`recognizer_registry/recognizer_registry.py:213-214, 258-259`; D2).
    2. If no recognizer matches the language and entities, the call MUST throw (`recognizer_registry.py:258-259`).
    3. A requested entity with no recognizer MUST throw (D2). This deviates from upstream, which logs a warning and marks the behavior deprecated (`recognizer_registry.py:240-249`), and MUST go on the deviation list.
 10. **DET-10 (pattern recognizer).** MUST have an entity type and at least one pattern or a deny list (`pattern_recognizer.py:63-70`). Each regex MUST compile (`pattern.py:26-32`). The deny list becomes an escaped whole-word regex (`pattern_recognizer.py:121-134`).
 11. **DET-11 (timeout).** Each pattern MUST run with a match timeout. Built-in `[GeneratedRegex]` patterns MUST use a fixed 1 s timeout set at compile time; the options timeout (default 1 s) MUST apply only to user-supplied patterns (F3, which amends D4). A pattern that exceeds the timeout MUST be skipped with a warning, without aborting the analysis (`pattern_recognizer.py:21, 272-278`; upstream defaults to 60 s).
-12. **DET-12 (country).** The country code MUST be lowercase with no whitespace. A per-instance value that contradicts the class value MUST throw (`entity_recognizer.py:95-144`).
-13. **DET-13 (flags).** Default `DOTALL | MULTILINE | IGNORECASE` (`pattern_recognizer.py:59`), which in .NET is `Singleline | Multiline | IgnoreCase`. Any Python/.NET regex semantic difference MUST be resolved by span parity or go on the deviation list (decision 12).
+12. **DET-12 (country).** The country code MUST be lowercase with no whitespace (upstream strips and lowercases the value instead of rejecting other forms). A per-instance value that contradicts the class value MUST throw (`entity_recognizer.py:95-144`).
+13. **DET-13 (flags).** Default `DOTALL | MULTILINE | IGNORECASE` (`pattern_recognizer.py:59`), which in .NET is `Singleline | Multiline | IgnoreCase`, plus `CultureInvariant` on every built-in pattern (decision 89, ADR-0022). Any Python/.NET regex semantic difference MUST be resolved by span parity or go on the deviation list (decision 12).
 14. **DET-14.** `AnalysisExplanation` MUST be omitted from the output unless requested (`analyzer_engine.py:357-358`).
 15. **DET-15 (language-agnostic country recognizers).** Country recognizers for countries outside en/es (de, it, ko, pl, sv, fi, th, tr...) MUST be registered as language-agnostic and MUST run for any supported requested language (S5). All country recognizers MUST be enabled by default; `options.Countries` MUST restrict the set to the listed countries when given (D5).
-16. **DET-16 (phone and email).** The phone recognizer SHOULD use libphonenumber-csharp, subject to a Phase 1 AOT and WASM-size spike; if the spike fails, the gap MUST go on the deviation list (S4). The email recognizer MUST be regex-only, without Public Suffix List validation, recorded on the deviation list (S4).
+16. **DET-16 (phone and email).** The phone recognizer MUST use libphonenumber-csharp, subject to a Phase 1 AOT and WASM-size spike; if the spike fails, the gap MUST go on the deviation list (S4). The email recognizer MUST be regex-only, without Public Suffix List validation, recorded on the deviation list (S4).
 
 **Entities and value objects**
 
@@ -201,14 +203,14 @@ Anonymization is held to the same parity bar as detection: 100% on the ported up
 
 1. **ANO-1.** Input findings MUST NOT be mutated (`anonymizer_engine.py:87-89, 308-320`).
 2. **ANO-2.** Intersecting findings of the **same** entity type MUST be merged into one: union of spans and maximum score (`anonymizer_engine.py:185-219`).
-3. **ANO-3.** A finding contained in another MUST be discarded. Among findings with equal indices the highest score survives; on a tie, the last one (`anonymizer_engine.py:221-271`; `recognizer_result.py:175-188`).
+3. **ANO-3.** A finding contained in another MUST be discarded. Among findings with equal indices the highest score survives; on a tie, the last one (`anonymizer_engine.py:221-271`; `entities/engine/recognizer_result.py:93-125`).
 4. **ANO-4 (strategy).** With `MergeSimilarOrContained` (default) only ANO-2 and ANO-3 apply. With `RemoveIntersections`, the lower-score finding is additionally trimmed outside the higher-score one; on a tie, the one that starts first keeps the overlap, and spans left empty are discarded (`anonymizer_engine.py:153-183`; `entities/conflict_resolution_strategy.py:11-22`). The upstream docstring mentions `NONE`, but the enum defines only two values. Redacta ports those two and MUST NOT add a `None` strategy (D12).
-5. **ANO-5.** By default, consecutive findings of the same entity type separated only by whitespace MUST be merged (`anonymizer_engine.py:273-290`).
+5. **ANO-5.** By default, consecutive findings of the same entity type separated only by one or more ASCII space characters (U+0020), optionally followed by one trailing newline, MUST be merged, as upstream does: `re.search(r"^( )+$", gap)` also matches before a final `\n` (`anonymizer_engine.py:273-290`, test at `:285`). .NET `$` without `Multiline` has the same end rule, so the pattern ports as is; tabs never merge (decision 90).
 6. **ANO-6.** An entity type with no `OperatorConfig` MUST use `DEFAULT`, and if there is no `DEFAULT`, `replace` (`anonymizer_engine.py:16, 297-306`; `core/engine_base.py:110-122`).
 7. **ANO-7.** Operators MUST be applied from end to start. `OperatorResult` offsets MUST be expressed against the **output** text (`core/engine_base.py:43-82`; `entities/engine/result/engine_result.py:35-40`).
 8. **ANO-8.** Each operator's parameters MUST be validated before operating, on a copy (`core/engine_base.py:99-106`).
 9. **ANO-9.** Input spans: `Start >= 0`, `End >= 0` and `Start <= End`; otherwise a parameter error (`entities/engine/pii_entity.py:53-61`). Upstream allows `Start == End` here, unlike DET-2.
-10. **ANO-10 (mask).** `masking_char` MUST be a single character, `chars_to_mask` an integer and `from_end` a boolean. `min(len, chars_to_mask)` characters are masked, or 0 if `chars_to_mask <= 0` (`operators/mask.py:46-74`).
+10. **ANO-10 (mask).** `masking_char` MUST be exactly one character (stricter than upstream, which rejects only longer values at `operators/mask.py:48`), `chars_to_mask` an integer and `from_end` a boolean. `min(len, chars_to_mask)` characters are masked, or 0 if `chars_to_mask <= 0` (`operators/mask.py:46-74`).
 11. **ANO-11 (hash).** `sha256` (default) or `sha512`. If a salt is given, it MUST be at least 16 bytes. Without a salt, a random 32-byte salt is generated per entity, so the same value produces different hashes (`operators/hash.py:32-63`).
 12. **ANO-12 (encrypt/decrypt).**
     1. `encrypt` and `decrypt` MUST use AES-GCM (authenticated encryption); AES-CBC MUST NOT be used (S2, ADR-0017). This deliberately departs from upstream, which uses AES-CBC with PKCS7 and no MAC (`aes_cipher.py:11-30`). Python compatibility is not required (decision 13).
@@ -217,8 +219,8 @@ Anonymization is held to the same parity bar as detection: 100% on the ported up
     4. The encrypted value MUST be `Base64Url(nonce[12] ‖ ciphertext ‖ tag[16])`, with a fresh random nonce per encryption (ADR-0017, F4).
     5. AES is not available in Blazor WASM (`System.Security.Cryptography` throws `PlatformNotSupportedException`), so `encrypt` and `decrypt` called from WASM MUST run on the server (see REM-10).
     6. Keys MUST be raw 128-, 192- or 256-bit byte values, stored Base64-encoded in configuration. There MUST NOT be a string-to-key conversion or KDF; upstream's string key as raw UTF-8 bytes (`operators/encrypt.py:24-25`) is not ported (F4).
-13. **ANO-13 (catalog).** v1 operators: `replace`, `mask`, `hash`, `encrypt`, `redact`, `keep` (anonymize) and `decrypt` (deanonymize) (decision 14, S1). Custom behavior MUST be added by implementing a user `Operator` class; there is no lambda-based `custom` operator. `surrogate_ahds` is out of v1 (S1).
-14. **ANO-14.** Deanonymization only accepts deanonymize-type operators and operates on the `OperatorResult` items returned by anonymization (`deanonymize_engine.py:16-30`; `operators/operator.py:8-12`).
+13. **ANO-13 (catalog).** v1 operators: `replace`, `mask`, `hash`, `encrypt`, `redact`, `keep` (anonymize) and `decrypt` (deanonymize) (decision 27, S1). Custom behavior MUST be added by implementing a user `Operator` class; there is no lambda-based `custom` operator. `surrogate_ahds` is out of v1 (S1).
+14. **ANO-14.** Deanonymization only accepts deanonymize-type operators and operates on the `OperatorResult` items returned by anonymization (`deanonymize_engine.py:16-30`; `operators/operators_factory.py:116-137`).
 
 **Entities and value objects**
 
@@ -266,15 +268,15 @@ Anonymization is held to the same parity bar as detection: 100% on the ported up
 
 **Invariants**
 
-1. **PRV-1 (mapping).** Every Azure category or LLM label MUST be translated to the canonical Presidio entity type before leaving the context (decision 11). Upstream only uppercases the category (`predefined_recognizers/third_party/azure_ai_language.py:139`), so `USSocialSecurityNumber` yields `USSOCIALSECURITYNUMBER` rather than `US_SSN`. Redacta deliberately departs from upstream here.
+1. **PRV-1 (mapping).** Every Azure category or LLM label MUST be translated to the canonical Presidio entity type before leaving the context (decision 11). Upstream uppercases the category (`predefined_recognizers/third_party/azure_ai_language.py:139`) and drops categories outside the SDK enum (`:140-145`), so `USSocialSecurityNumber` yields `USSOCIALSECURITYNUMBER` rather than `US_SSN`. Redacta deliberately departs from upstream here.
    1. Confirmed rows: `Address` to `LOCATION`, `Organization` to `ORGANIZATION`, `USUKPassportNumber` to `US_PASSPORT` (D6).
    2. An Azure category with no mapping MUST pass through uppercased, so no PII is lost (D6).
    3. The full Azure category table is the one in the PRD Technical Considerations (TC-24), which is canonical; this model does not repeat it.
    4. An LLM label with no mapping MUST pass through uppercased, as for Azure (F5). Redacta does not consolidate unknown labels into `GENERIC_PII_ENTITY` as upstream `LMRecognizer` does (`lm_recognizer.py:136-146`).
 2. **PRV-2 (chunking, decision 18).**
    1. Each chunk MUST be at most 5,120 text elements (`StringInfo.LengthInTextElements`).
-   2. Each call MUST carry at most 10 documents.
-   3. Cuts MUST fall on sentence or whitespace boundaries, with about 200 characters of overlap, and MUST NOT split a grapheme cluster or a surrogate pair.
+   2. Each call MUST carry at most 5 documents (the Azure PII limit).
+   3. Cuts MUST fall on sentence boundaries, then whitespace, with about 200 characters of overlap; only when 5,120 text elements contain neither MAY a cut fall on any text-element boundary (TC-28, decision 105). A cut MUST NOT split a grapheme cluster or a surrogate pair.
    4. Each returned offset MUST be shifted by the UTF-16 start offset of its chunk within the original text.
    5. Overlapping findings of the same entity type from adjacent chunks MUST be merged into the union span, keeping the higher score (D7). An entity cut at a chunk edge is therefore merged with its complete match from the overlapping chunk.
    6. After remapping, each finding MUST satisfy DET-2 against the original text.
@@ -288,7 +290,7 @@ Anonymization is held to the same parity bar as detection: 100% on the ported up
    3. Findings MUST be filtered by the requested entities and by a minimum score of 0.5 (`lm_recognizer.py:38, 128-157`).
    4. A reply that cannot be parsed MUST throw; it MUST NOT yield an empty result.
    5. Empty text returns an empty list (`lm_recognizer.py:98-100`). At least one supported entity is required (`:49-52`).
-5. **PRV-5 (credentials).** `TokenCredential` (recommended) or an API key are accepted (decision 14). Credentials MUST NOT reach a client package (decision 16).
+5. **PRV-5 (credentials).** `TokenCredential` (recommended) or an API key are accepted (ADR-0002). Credentials MUST NOT reach a client package (decision 16).
 
 **Entities and value objects**
 
@@ -332,15 +334,15 @@ OCR pre-processing (upstream OpenCV filters) and PDF redaction are out of v1 (S8
 
 1. **IMG-1.** The input image or dataset MUST NOT be mutated: work happens on a copy (`presidio-image-redactor/presidio_image_redactor/image_redactor_engine.py:52`; `dicom_image_redactor_engine.py:69`).
 2. **IMG-2.** Empty or whitespace-only OCR words MUST be discarded before analysis (`image_analyzer_engine.py:111-130`). The upstream OCR threshold is on the Tesseract scale, -1 to 100 (`:86-109`). In Redacta the OCR confidence threshold MUST be on a 0 to 1 scale for both `IOcrEngine` implementations, and there is no default confidence filter.
-3. **IMG-3.** The analyzed text MUST be the OCR words joined by a single space (`ocr.py:18-30`). Each finding is assigned to the words whose character range intersects its span (`image_analyzer_engine.py:132-223`). Azure Vision Read and Document Intelligence return a polygon per word; it MUST be converted to an axis-aligned bounding box from the minimum and maximum of its points.
-4. **IMG-4.** Bounding boxes MUST be scaled back to the original size (width and height at least 1) and have padding removed without going below 0 (`image_analyzer_engine.py:225-275`).
+3. **IMG-3.** The analyzed text MUST be the OCR words joined by a single space (`ocr.py:18-30`). Each finding is assigned to words by position: upstream boxes the first word whose character range intersects the span and whose text contains, or is contained in, the finding's text (`image_analyzer_engine.py:167-169`), then every following word up to the span's end by position only (`:194-216`). Azure Vision Read and Document Intelligence return a polygon per word; it MUST be converted to an axis-aligned bounding box from the minimum and maximum of its points.
+4. **IMG-4.** Bounding boxes MUST be in the original image's coordinates. If the image was resized before OCR, boxes MUST be scaled back with width and height at least 1; upstream does this in `_scale_bbox_results` (`image_analyzer_engine.py:226-250`) only when a preprocessor reports a `scale_factor` (`:61-64`), and v1 has no preprocessor (decision 34). If padding was added before OCR (DICOM, IMG-7), it MUST be removed without going below 0 (`bbox.py:61-100`, called at `dicom_image_redactor_engine.py:96`). Upstream's `ImageAnalyzerEngine._remove_bbox_padding` (`:253`) is never called.
 5. **IMG-5.** Allow-list words MUST NOT receive a bounding box (`image_analyzer_engine.py:174, 201`).
 6. **IMG-6 (language).** Image redaction MUST require a language, as DET-9 does for text: a missing or unsupported language MUST throw (F7). This departs from upstream, which defaults to `en` when no language is given (`image_analyzer_engine.py:73-75`).
 7. **IMG-7 (DICOM).** Ports upstream behavior (S11): redacts burned-in text on the pixel data. Input MUST have pixel data. Fill is `contrast` or `background`, with padding 25 and crop ratio 0.75 by default. Optionally, text that also appears in the metadata is used to assist detection (`dicom_image_redactor_engine.py:26-99`). Input and output are streams or `DicomFile` objects only; there are no file-path or directory helpers (S11).
 8. **IMG-8 (formats).** Input MUST be PNG or JPEG; output MUST be in the same format as the input. Fill is a solid color (S10).
 9. **IMG-9 (OCR engine).** Both OCR engines sit behind `IOcrEngine` (S9).
-   1. Azure AI Vision Read (`Azure.AI.Vision.ImageAnalysis` 1.0.0) MUST be the default: synchronous, for photos, screenshots and DICOM burned-in text, and suited to `MapRedacta`.
-   2. Azure Document Intelligence Read (`Azure.AI.DocumentIntelligence` 1.0.0) is opt-in, e.g. `.UseDocumentIntelligenceOcr(...)`, for scanned forms and IDs; it is asynchronous with polling.
+   1. Azure Document Intelligence Read (`Azure.AI.DocumentIntelligence` 1.0.0) MUST be the default: asynchronous with polling, for photos, screenshots, DICOM burned-in text, scanned forms and IDs (decision 81, ADR-0018).
+   2. Azure AI Vision Read (`Azure.AI.Vision.ImageAnalysis` 1.0.0) is opt-in, e.g. `.UseVisionReadOcr(...)`; it is synchronous and retires on 2028-09-25.
 
 **Entities and value objects**
 
@@ -382,10 +384,10 @@ OCR pre-processing (upstream OpenCV filters) and PDF redaction are out of v1 (S8
 
 **Invariants**
 
-1. **REM-1.** `MapRedacta()` MUST call `RequireAuthorization()` by default. Anonymous access is only possible with an explicit `AllowAnonymous()` from the host (decision 14). Reason: the endpoints receive raw PII and, without authentication, become an open proxy billed to the host's Azure.
+1. **REM-1.** `MapRedacta()` MUST call `RequireAuthorization()` by default. Anonymous access is only possible with an explicit `AllowAnonymous()` from the host (decision 76, ADR-0010). Reason: the endpoints receive raw PII and, without authentication, become an open proxy billed to the host's Azure.
 2. **REM-2.** The client MUST NOT contain or receive Azure keys (decision 16).
-3. **REM-3 (hybrid).** The client MUST run the regex recognizers locally and call the server only for NER entities (decision 14). For client calls, the server MUST run only the remote recognizers. The client MUST merge local and remote findings, deduplicate them (DET-5), and then apply the threshold (DET-6) and the allow list (DET-8) (D9). The NER entity list the client routes to the server is a static list shipped in the client per contract version (D11).
-4. **REM-4.** Serialization MUST use `System.Text.Json` with source generation (decision 14) and be AOT and trimming safe (decision 17).
+3. **REM-3 (hybrid).** The client MUST run the regex recognizers locally and call the server only for NER entities (decision 55, ADR-0009). For client calls, the server MUST run only the remote recognizers. The client MUST merge local and remote findings, deduplicate them (DET-5), and then apply the threshold (DET-6) and the allow list (DET-8) (D9). The NER entity list the client routes to the server is a static list shipped in the client per contract version (D11).
+4. **REM-4.** Serialization MUST use `System.Text.Json` with source generation (ADR-0003 rule 3, ADR-0009 rule 5) and be AOT and trimming safe (decision 17).
 5. **REM-5.** Contract offsets MUST be UTF-16 (DET-2), so a .NET client and server agree without conversion.
 6. **REM-6 (versioning).** Routes MUST be versioned under `/redacta/v1/...`. Changes within a version MUST be additive only. From contract v2 onward, the server MUST serve the current and the previous contract version (D11); deferred while only v1 exists (PRD decision 80). Version 1 has exactly four routes: `POST /redacta/v1/analyze`, `POST /redacta/v1/anonymize`, `POST /redacta/v1/deanonymize` (F1) and `POST /redacta/v1/image/redact` (F8). There MUST NOT be a DICOM endpoint (F8).
 7. **REM-7 (images).** Image requests MUST use `multipart/form-data` (D11) and follow IMG-8.
@@ -449,7 +451,7 @@ Package graph derived from decisions 14, 17 and 78 and answers S12 and D14:
 - `Redacta.Hosting` and `Redacta.Client` depend on `Redacta`.
 - `Redacta.Azure`, `Redacta.AI` and `Redacta.Image` depend on `Redacta.Hosting`, because their builder extensions need the builder type returned by `AddRedacta()` and `Redacta` holds no DI abstractions (decision 78). `Redacta.Hosting` MUST NOT reference any provider package.
 - `Redacta.Image.Dicom` depends on `Redacta.Image`.
-- `Redacta.AspNetCore` depends on `Redacta` and `Redacta.Image`, so SkiaSharp ships in every host; the Linux native-assets package for SkiaSharp MUST be documented (S12). There is no ninth package.
+- `Redacta.AspNetCore` depends on `Redacta.Hosting` and, from its 1.0.0 with the image endpoint, `Redacta.Image` (decision 96, ADR-0025), so SkiaSharp ships in every host from 1.0.0; the Linux native-assets package for SkiaSharp MUST be documented (S12). There is no ninth package.
 - Both `IOcrEngine` implementations live in `Redacta.Image` (S9, S12).
 - Provider packages register themselves through builder extensions; `Redacta.Hosting` does not reference them (HST-3).
 - Strictly AOT and trim safe: `Redacta`, `Redacta.Hosting`, `Redacta.Client`. The rest are best-effort (decision 17).
@@ -466,8 +468,8 @@ Package graph derived from decisions 14, 17 and 78 and answers S12 and D14:
 | BC3 `AzureLanguageRecognizer` | Azure AI Language PII | HTTPS via `Azure.AI.TextAnalytics` (synchronous API) | ACL: category mapping (PRV-1), chunking and remapping (PRV-2), errors (PRV-3) |
 | BC3 `LlmRecognizer` | Any `IChatClient` | `Microsoft.Extensions.AI` | ACL: offset parsing and validation (PRV-4), label mapping (PRV-1) |
 | BC4 Images | BC1 Detection | In-process call to `IPiiAnalyzer` | None (client of BC1's published API) |
-| BC4 Images | Azure AI Vision Read (default) | HTTPS via `IOcrEngine`, synchronous | ACL: words and polygons to OCR word and bounding box (IMG-3) |
-| BC4 Images | Azure Document Intelligence Read (opt-in) | HTTPS via `IOcrEngine`, asynchronous with polling | ACL: words and polygons to OCR word and bounding box (IMG-3) |
+| BC4 Images | Azure AI Vision Read (opt-in) | HTTPS via `IOcrEngine`, synchronous | ACL: words and polygons to OCR word and bounding box (IMG-3) |
+| BC4 Images | Azure Document Intelligence Read (default) | HTTPS via `IOcrEngine`, asynchronous with polling | ACL: words and polygons to OCR word and bounding box (IMG-3) |
 | BC4 Dicom | fo-dicom | In-process | ACL: dataset to bitmap and back |
 | BC2 Anonymization | BC1 Detection | Shared kernel `RecognizerResult` | None |
 | BC5 Client | BC5 AspNetCore | HTTPS, JSON with STJ source generation, images as `multipart/form-data` | Published Language (versioned DTOs, REM-6). The client conforms. |

@@ -36,7 +36,7 @@ Rules:
 6. Default request limits MUST be 1 MB for text and 10 MB for images, and both MUST be configurable.
 7. The endpoints MUST NOT accept user-supplied regex patterns or ad-hoc recognizers (ReDoS risk).
 8. Each contract version MUST define a static list of NER entity types. `Redacta.Client` ships that list and uses it to decide which entities need the server.
-9. Contract version 1 MUST consist of exactly these endpoints: `POST /redacta/v1/analyze`, `POST /redacta/v1/anonymize`, `POST /redacta/v1/deanonymize` and `POST /redacta/v1/image/redact`. There MUST NOT be a DICOM endpoint; DICOM redaction is in-process only through `IDicomRedactor`.
+9. Contract version 1 MUST consist of exactly these endpoints: `POST /redacta/v1/analyze`, `POST /redacta/v1/anonymize`, `POST /redacta/v1/deanonymize` and `POST /redacta/v1/image/redact`. There MUST NOT be a DICOM endpoint; DICOM redaction is in-process only through `IDicomRedactor`. (Refined: the image endpoint's DTOs ship in `Redacta` 1.1.0, see ADR-0020.)
 
 ### Positive Consequences
 
@@ -71,5 +71,5 @@ Rules:
 
 ## Links
 
-* Refined by ADR-0009, ADR-0010
-* Related: ADR-0006, ADR-0017
+* Refined by ADR-0009, ADR-0010, ADR-0020
+* Related: ADR-0006, ADR-0017, ADR-0025

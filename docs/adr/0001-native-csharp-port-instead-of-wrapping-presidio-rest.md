@@ -34,7 +34,7 @@ Chosen option: "Native C# port", because it is the only option that runs inside 
 
 ### Negative Consequences
 
-* Large port. Upstream size: analyzer about 22k source lines and 28k test lines, anonymizer about 2.6k/4.2k, image-redactor about 3.2k/4.6k.
+* Large port. Upstream size: analyzer about 22k source lines and 28k test lines, anonymizer about 2.6k/4.2k, image-redactor about 3.2k/4.6k, counting each module's `app.py` (corrected 2026-12-01).
 * Upstream changes have to be ported by hand (see ADR-0006 for upstream tracking).
 * Bus factor 1. Parity depends on one maintainer's time.
 * Outputs need not match Python Presidio (decision: no Python compatibility). For example, encrypted output from Redacta does not decrypt in Python Presidio, which uses AES-CBC; Redacta uses AES-GCM (see ADR-0017).

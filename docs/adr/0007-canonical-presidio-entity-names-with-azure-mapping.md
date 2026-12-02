@@ -6,7 +6,7 @@
 
 ## Context and Problem Statement
 
-Regex recognizers emit Presidio's entity names (`PERSON`, `CREDIT_CARD`, `US_SSN`, `EMAIL_ADDRESS`, …). Azure AI Language returns its own categories. Upstream's `AzureAILanguageRecognizer` only uppercases the Azure category (`entity.category.upper()`), so Azure's "Email" comes out as `EMAIL` while upstream's regex says `EMAIL_ADDRESS`. Which names should Redacta expose?
+Regex recognizers emit Presidio's entity names (`PERSON`, `CREDIT_CARD`, `US_SSN`, `EMAIL_ADDRESS`, …). Azure AI Language returns its own categories. Upstream's `AzureAILanguageRecognizer` uppercases the Azure category (`entity.category.upper()`) and drops categories outside the SDK enum, so Azure's "Email" comes out as `EMAIL` while upstream's regex says `EMAIL_ADDRESS` (corrected 2026-12-01). Which names should Redacta expose?
 
 ## Decision Drivers
 
@@ -30,7 +30,7 @@ Rules:
 1. Every `RecognizerResult.EntityType` from built-in recognizers MUST be a Presidio entity name when a corresponding one exists.
 2. `Redacta.Azure` MUST hold the Azure-to-Presidio mapping as a single table that is unit tested.
 3. The table MUST include at least: `Address` to `LOCATION`, `Organization` to `ORGANIZATION`, `USUKPassportNumber` to `US_PASSPORT`.
-4. Azure categories with no entry in the table MUST pass through uppercased (upstream behavior), so no detected PII is dropped.
+4. Azure categories with no entry in the table MUST pass through uppercased, so no detected PII is dropped. (Upstream also uppercases, but drops categories outside the SDK enum; corrected 2026-12-01.)
 5. Azure confidence scores MUST pass through unchanged. Calibrating scores across recognizers is out of scope for v1.
 
 ### Positive Consequences

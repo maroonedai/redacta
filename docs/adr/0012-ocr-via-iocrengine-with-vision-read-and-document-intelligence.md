@@ -1,6 +1,6 @@
 # Image text extraction via IOcrEngine, with Azure AI Vision Read by default and Azure Document Intelligence Read as opt-in
 
-* Status: accepted
+* Status: superseded by ADR-0018
 * Deciders: maroonedai maintainers
 * Date: 2026-11-26
 
@@ -20,7 +20,7 @@ Image redaction reads the text in an image (OCR), analyzes it, then covers PII b
 
 * Both Azure engines behind `IOcrEngine`: Azure AI Vision Read (default) and Azure Document Intelligence Read (opt-in)
 * Azure AI Vision Read only
-* Azure Document Intelligence Read only (as in upstream)
+* Azure Document Intelligence Read only (upstream offers it, but its default is Tesseract) (corrected 2026-12-01)
 * Tesseract through a .NET wrapper
 
 ## Decision Outcome
@@ -78,5 +78,6 @@ Rules:
 
 ## Links
 
+* Superseded by ADR-0018
 * https://learn.microsoft.com/en-us/azure/ai-services/computer-vision/overview-ocr
 * Related: ADR-0002, ADR-0003, ADR-0013

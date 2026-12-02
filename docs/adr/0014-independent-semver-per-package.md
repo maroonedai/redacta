@@ -29,7 +29,7 @@ Rules:
 2. Dependencies between Redacta packages MUST declare a minimum version that is actually compatible.
 3. Versions MUST come from git tags through MinVer (8.0.0). Each project MUST set its own `MinVerTagPrefix`, so each package reads only its own tags.
 4. Each package MUST release 0.x previews as its phase lands, then 1.0.0 on its own schedule.
-5. A package MUST NOT reach 1.0.0 before its Redacta dependencies have reached 1.0.0. Consequently `Redacta.AspNetCore` and `Redacta.Client` ship their text endpoints as 0.x in Phase 3, and add the image endpoint and reach 1.0.0 only after Phase 5, when `Redacta.Image` lands.
+5. A package MUST NOT reach 1.0.0 before its Redacta dependencies have reached 1.0.0. Consequently `Redacta.AspNetCore` and `Redacta.Client` ship their text endpoints as 0.x in Phase 3, and add the image endpoint and reach 1.0.0 only after Phase 5, when `Redacta.Image` lands. (Refined: the image endpoint also needs `Redacta` 1.1.0 for its DTOs, see ADR-0020.)
 
 ### Positive Consequences
 
@@ -57,3 +57,4 @@ Rules:
 ## Links
 
 * Refines ADR-0003
+* Refined by ADR-0020

@@ -25,7 +25,7 @@ Chosen option: "SkiaSharp", because it is MIT-licensed and cross-platform.
 
 ### Positive Consequences
 
-* No license terms are passed on to Redacta users.
+* SkiaSharp's own MIT license asks Redacta users only to keep its notice; its native-asset packages carry their own notices (corrected 2026-12-02).
 
 ### Negative Consequences
 
@@ -42,7 +42,7 @@ Chosen option: "SkiaSharp", because it is MIT-licensed and cross-platform.
 ### ImageSharp
 
 * Good, because it is fully managed with no native assets.
-* Bad, because the Six Labors Split License can require a commercial license for some users, which would pass a cost on to Redacta's users.
+* Bad, because it has already changed license once: 2.x was Apache-2.0, and 3.0.0 (2023-03-01) moved to the Six Labors Split License. That license grants Apache-2.0 to open-source projects and transitive consumers, so Redacta and its users owe no fee today, but the terms are revenue-gated and the vendor can tighten them again (corrected 2026-12-02).
 
 ### System.Drawing.Common
 
@@ -50,4 +50,4 @@ Chosen option: "SkiaSharp", because it is MIT-licensed and cross-platform.
 
 ## Links
 
-* Related: ADR-0012
+* Related: ADR-0018
