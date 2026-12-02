@@ -102,7 +102,7 @@ Priority uses Critical (blocks 1.0.0), High (required for 1.0.0), Medium (nice-t
 - R32. MUST implement the phone recognizer with libphonenumber-csharp (Apache-2.0) after a Phase 1 AOT and WASM-size spike. If the spike fails, the fallback is a deviation-list entry. MUST implement email with regex only, with no Public Suffix List validation, recorded as a deviation.
 - R33. MUST run every regex with a timeout. Built-in `[GeneratedRegex]` patterns MUST use a fixed 1-second timeout set at compile time. User-supplied patterns MUST use the timeout from options, 1 second by default. A timeout MUST skip that pattern and log a warning.
 - R34. MUST register country recognizers for non-English and non-Spanish countries (de, it, ko, pl, sv, fi, th, tr and others) as language-agnostic, so they run for any requested supported language. They keep their native context words as well.
-- R35. MUST configure recognizers in code and options (countries, entities), with no YAML or reflection loading. Country recognizers are on by default. Apps MAY opt into a subset through `options.Countries`. Upstream disables 70 recognizers in `default_recognizers.yaml` (68 of them country-specific); Redacta enables every country recognizer, and one deviation-list entry records the difference (decision 91).
+- R35. MUST configure recognizers in code and options (countries, entities), with no YAML or reflection loading. `options.Entities` is the default entity list for a request that names none; a request\'s own list overrides it, and every recognizer stays registered (decision 118). Country recognizers are on by default. Apps MAY opt into a subset through `options.Countries`. Upstream disables 70 recognizers in `default_recognizers.yaml` (68 of them country-specific); Redacta enables every country recognizer, and one deviation-list entry records the difference (decision 91).
 - R36. MUST emit telemetry through `ILogger` and `ActivitySource`, and MUST NOT log input text or detected values. The core MAY depend on `Microsoft.Extensions.Logging.Abstractions`.
 
 **F2. Anonymizer and deanonymizer in `Redacta` (Critical)**
@@ -153,7 +153,7 @@ Priority uses Critical (blocks 1.0.0), High (required for 1.0.0), Medium (nice-t
 
 **F9. `Redacta.Image.Dicom` (Medium)**
 - R23. MUST redact DICOM through `fo-dicom`, shipped as a separate package so non-medical users do not pull `fo-dicom`. MUST expose `IDicomRedactor`.
-- R47. MUST port upstream behavior: redact burned-in text in pixel data, with fill contrast or background, padding 25 and crop ratio 0.75 as defaults, and optional metadata-assisted detection. MUST accept streams and `DicomFile` objects only, with no file-path or directory helpers.
+- R47. MUST port upstream behavior: redact burned-in text in pixel data, with fill contrast or background, padding 25 and crop ratio 0.75 as defaults, and optional metadata-assisted detection. MUST accept streams and `DicomFile` objects only, with no file-path or directory helpers. A language MUST be given; there is no default (decision 116).
 
 **F10. Distribution and docs (Critical)**
 - R24. MUST version each package independently with SemVer using MinVer 8.0.0 and a per-package git tag prefix, not in lockstep. Each package ships 0.x previews as its phase lands, then 1.0.0 on its own.
@@ -427,7 +427,7 @@ The server and client are deployed separately and versioned independently (ADR-0
 
 - **TC-32** MUST: routes carry a contract version, `/redacta/v1/...`. The contract version is separate from either package's SemVer.
 - **TC-33** MUST: within one contract version, changes are additive only. Both sides ignore unknown JSON members. Entity types are strings, never enums, so new recognizers on the server don't break older clients.
-- **TC-34** MUST: request/response DTOs and their `JsonSerializerContext` live in `Redacta` core, so both sides share one source-generated serializer. The image DTOs (`/redacta/v1/image/redact` request and response) are not part of `Redacta` 1.0.0; they are added additively in `Redacta` 1.1.0 together with the image endpoint (decision 79, ADR-0020).
+- **TC-34** MUST: request/response DTOs and their `JsonSerializerContext` live in `Redacta` core, so both sides share one source-generated serializer. The image DTOs (`/redacta/v1/image/redact` request and response) are not part of `Redacta` 1.0.0; they are added additively in `Redacta` 1.1.0 together with the image endpoint (decision 79, ADR-0020). The image response is JSON: the redacted image as Base64, its format, and the covered regions, each with entity type, score and box (decision 115).
 - **TC-35** MUST: checked-in JSON fixtures per contract version are deserialized by the client tests and produced by the server tests. A fixture change that is not additive fails CI.
 - **TC-52** MUST: the image endpoint accepts images as `multipart/form-data`.
 - **TC-53** MUST: the server maps the current and the previous contract version. This applies from contract v2 onward; while only v1 exists the criterion is deferred (decision 80).
@@ -439,7 +439,7 @@ The server and client are deployed separately and versioned independently (ADR-0
 
 - **TC-36** MUST (golden tests, ADR-0006): expected cases are extracted from upstream test files by static parsing of their `pytest.mark.parametrize` tuples, most often `(text, expected_len, expected_positions, expected_score_ranges)`, with 13 shapes starting `(text, expected_len` or `(iban, expected_len` across `test_*recognizer*.py` (e.g. `(text, expected_len, expected_positions)`; `presidio-analyzer/tests/test_us_ssn_recognizer.py` lines 17–61). Some tests pass a module-level variable instead of a literal list (e.g. `palindrome_test_set` and `verhoeff_test_set` in `presidio-analyzer/tests/test_in_aadhaar_recognizer.py` lines 58 and 85) (examples corrected 2026-12-02). The extractor MUST handle every shape and MUST resolve those variables statically (decision 86). No Python runs at any point. Each case MUST match 100% of spans, or reference an entry in the deviation list.
 - **TC-37** MUST: golden tests report mismatches against upstream `expected_score_ranges`, but a score mismatch does not fail the build. Only spans are binding.
-- **TC-38** MUST: the deviation list is one versioned file in the repo. Each entry gives the upstream test id, upstream SHA, reason (regex semantics, lemma vs word-window, unported dependency, out-of-scope normalizer, per-call flags) and observed vs expected span. CI fails on any golden failure with no entry, and on any entry whose case now passes (stale).
+- **TC-38** MUST: the deviation list is one versioned file in the repo. Each entry gives the upstream test id, upstream SHA, reason (regex semantics, lemma vs word-window, unported dependency, out-of-scope normalizer, per-call flags) and observed vs expected span. Each entry has a kind: `test` entries carry the upstream test id and the stale check applies; `behavior` entries record a deliberate difference with no failing upstream test and are exempt from it (decision 119). CI fails on any golden failure with no entry, and on any entry whose case now passes (stale).
 - **TC-39** MUST: anonymizer tests port `presidio-anonymizer/tests` cases for conflict resolution and operators, at the same bar as TC-36: 100% pass or a deviation-list entry. Encrypt round-trip tests use Redacta's own AES-GCM vectors, since ADR-0017 drops Python compatibility.
 - **TC-40** MUST (Azure, decisions 19 and 73): integration tests run against real Azure on a labeled sample of 50 English and 50 Spanish sentences authored by the maintainers. They assert mapping, chunk-boundary merging (TC-30) and offset correctness, and report precision and recall. There is no pass threshold for precision or recall. They run only from a manual `workflow_dispatch` workflow against the maintainers' own test resource before each release, never on PRs.
 - **TC-41** MUST: every Spanish context word, ported from upstream or authored by Redacta (decisions 5 and 82), has a Redacta test showing it raises the score of a match it precedes, or, when the match already scores 1.0, is reported as its supportive context word (decisions 100 and 112, ADR-0027). Upstream has no test that checks its Spanish words: the ES passport test with context asserts only a score range of 0.05 to 1.0 (`presidio-analyzer/tests/test_es_passport_recognizer.py` lines 26–27).
@@ -451,7 +451,7 @@ The server and client are deployed separately and versioned independently (ADR-0
   - Trusted Publishing policies have a scope for publishing new packages, so the first push of a never-published package ID needs no API key.
 - **TC-43** MUST: builds are deterministic, with `ContinuousIntegrationBuild=true` in CI, SourceLink (built into the .NET SDK for GitHub), `.snupkg` symbol packages and embedded untracked sources.
 - **TC-44** MUST: each package is versioned and released independently with MinVer 8.0.0 and a per-package git tag prefix (ADR-0014). Only the tagged package is packed. Each package ships 0.x previews as its phase lands, then 1.0.0. A package MUST NOT reach 1.0.0 before its Redacta dependencies have (ADR-0014 rule 5); `Redacta.AspNetCore` and `Redacta.Client` therefore reach 1.0.0 only after Phase 5. Tags are `<PackageId>-v<SemVer>` (decision 108), and each Redacta dependency is packed with an explicit, already-published minimum version (decision 107, ADR-0029).
-- **TC-45** SHOULD: `EnablePackageValidation` with a baseline version per package, so CI catches breaking API changes that the independent SemVer would otherwise hide.
+- **TC-45** SHOULD: `EnablePackageValidation` with a baseline version per package, so CI catches breaking API changes that the independent SemVer would otherwise hide. The baseline is set from each package\'s 1.0.0; 0.x previews are not checked, because SemVer allows breaking changes there (decision 117).
 - Docs: docfx to GitHub Pages (decision 22), built in the same workflow.
 
 #### 10. Licensing and attribution (ADR-0016)
@@ -596,7 +596,7 @@ Dependencies: the nuget.org `maroonedai` organization must exist before the firs
 
 ### Decision Log
 
-All decisions were confirmed by the user. Decisions 1 to 26 came from a grilling session. Decisions 27 to 67 are the answers to the follow-up batch, and decisions 68 to 75 are the final batch (F1 to F8), and decisions 76 and 77 record ADR-0010 and ADR-0013 on their own, and decisions 78 to 80 are amendments C1, M2 and M7, all confirmed on 2026-11-26 and all accepted. Decisions 81 to 97 were confirmed on 2026-12-01 and decisions 98 to 113 on 2026-12-02, after a live fact check of the docs and an independent readiness review. Number 66 is retired: it was only a cross-reference to decision 65. Numbers are never reused. Alternatives are listed only where recorded. ADR numbers mark the decisions each ADR records.
+All decisions were confirmed by the user. Decisions 1 to 26 came from a grilling session. Decisions 27 to 67 are the answers to the follow-up batch, and decisions 68 to 75 are the final batch (F1 to F8), and decisions 76 and 77 record ADR-0010 and ADR-0013 on their own, and decisions 78 to 80 are amendments C1, M2 and M7, all confirmed on 2026-11-26 and all accepted. Decisions 81 to 97 were confirmed on 2026-12-01 and decisions 98 to 119 on 2026-12-02, after a live fact check of the docs and an independent readiness review. Number 66 is retired: it was only a cross-reference to decision 65. Numbers are never reused. Alternatives are listed only where recorded. ADR numbers mark the decisions each ADR records.
 
 | Date | Decision | Why | Alternatives rejected |
 |---|---|---|---|
@@ -712,6 +712,12 @@ All decisions were confirmed by the user. Decisions 1 to 26 came from a grilling
 | 2026-12-02 | 111. The hybrid client applies the threshold to local and remote findings, then deduplicates and applies the allow list, the same order as in-process analysis (DET-6). Corrects decision 55, which put deduplication first. (ADR-0009) | Upstream filters low scores before deduplication so recognizer-specific thresholds are not lost (`analyzer_engine.py:336-339`); the two paths must give the same result. | Deduplicate first, as decision 55 said |
 | 2026-12-02 | 112. When a Spanish context word precedes a match that already scores 1.0, its TC-41 test asserts the word is reported as the supportive context word instead of a score rise. (ADR-0027) | A checksum-validated match cannot rise above 1.0. | None recorded |
 | 2026-12-02 | 113. `CreditCardRecognizer` takes its English and Spanish context words from `default_recognizers.yaml:33-35`, as upstream does at run time, so the English word is `cc`, not the code constant's `cc ` with a trailing space. (ADR-0026) | Upstream's default registry loads the yaml context over the code constant. | The code constant's `cc ` |
+| 2026-12-02 | 114. A recognizer finding outside `0 <= Start < End <= text.Length` makes the analyze call throw, naming the recognizer and entity type but not the text (DET-2). Recorded as a behavior deviation. | A bug in a custom or LLM recognizer surfaces at once. | Skip with a warning, as upstream does on its normalizer path |
+| 2026-12-02 | 115. `POST /redacta/v1/image/redact` returns JSON: the redacted image as Base64, its format, and the covered regions (entity type, score, box). (TC-34) | One call gives the image and what was covered. | Image bytes only, with the image content type |
+| 2026-12-02 | 116. `IDicomRedactor` requires a language, with no default, as text and image redaction do (decisions 48 and 74). (R47, IMG-7) | No silent language default anywhere. | Default to English |
+| 2026-12-02 | 117. Package validation (TC-45) starts from each package's 1.0.0; 0.x previews are not checked. | SemVer allows breaking changes in 0.x. | Start from the first 0.x publish |
+| 2026-12-02 | 118. `RedactaOptions.Entities` is the default entity list for a request that names none; a request's list overrides it, and every recognizer stays registered. (R35) | Matches upstream's per-call entities with a configurable default. | Filter which recognizers are registered |
+| 2026-12-02 | 119. Deviation-list entries have a kind: `test` (an upstream test id; the stale check applies) or `behavior` (a deliberate difference with no failing upstream test; exempt from the stale check). (TC-38) | Behavior differences such as decisions 91 and 114 have no failing upstream test to tie to. | A separate list for behavior differences |
 
 ### Change Log
 
@@ -733,6 +739,7 @@ All decisions were confirmed by the user. Decisions 1 to 26 came from a grilling
 | 2026-12-02 | Eighth independent review: decisions 102 and 103 (ADR-0026 match rules, R5, DDD DET-7.6 and DET-7.7); ADR-0014 rule 5 pointer added to decision 101; amendment notes in the decisions log; phrase count is 218. | Review findings and owner answers. |
 | 2026-12-02 | Ninth independent review: decisions 104 to 106 (ADR-0026, ADR-0011, ADR-0016, TC-28, TC-47, DDD PRV-2.3 and DET-7.6/7.7); phrase details in R5, DET-7.6 and the backlog; "ported from Presidio" link and SHA in R28, US-25, TC-46; two DDD cites; ADR-0013 license wording. Owner accepted the docs as ready after these fixes. | Review findings and owner answers. |
 | 2026-12-02 | Implementation steps written for all 73 stories exposed backlog gaps: decisions 107 to 113 and ADR-0028, ADR-0029 (R1, R18, TC-41, TC-44, DDD REM-3, ANO encrypt format, method table, DET-7.7). | Owner answers and review of the steps. |
+| 2026-12-02 | Remaining conflicts from the implementation steps: decisions 114 to 119 (DET-2, TC-34, R47 and IMG-7, TC-45, R35, TC-38). | Owner answers. |
 | 2026-12-01 | Decision 14 no longer cites ADR-0010 and ADR-0013; decisions 76 and 77 record them. | The new decision-to-ADR index check found the stale citation. |
 | 2026-12-01 | Third independent review: decisions 93 to 95 and ADR-0023, ADR-0024; upstream disabled-recognizer count corrected to 70; cited upstream line ranges corrected. | Review findings and owner answers. |
 
@@ -744,7 +751,7 @@ All decisions were confirmed by the user. Decisions 1 to 26 came from a grilling
 |---|---|---|
 | 1 | Title | Yes |
 | 2 | Author | Yes |
-| 3 | Decision Log | Yes (112 entries; number 66 retired) |
+| 3 | Decision Log | Yes (118 entries; number 66 retired) |
 | 4 | Change Log | Yes |
 | 5 | Overview | Yes |
 | 6 | Success Metrics | Yes (deviation count has no target; time to first sample not measured) |

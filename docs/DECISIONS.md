@@ -2,6 +2,12 @@
 
 One dated line per owner decision, newest first, with what it rejected and where it landed. Lines dated 2026-11-26 are backfilled from the PRD Decision Log; number 66 is retired there.
 
+- 2026-12-02 · Deviation-list entries have a kind, `test` or `behavior`; behavior entries are exempt from the stale check. Rejected: a separate list. (PRD decision 119, TC-38)
+- 2026-12-02 · `RedactaOptions.Entities` is the default entity list for requests that name none. Rejected: a registration filter. (PRD decision 118, R35)
+- 2026-12-02 · Package validation starts at each package's 1.0.0. Rejected: from the first 0.x. (PRD decision 117, TC-45)
+- 2026-12-02 · `IDicomRedactor` requires a language. Rejected: default to English. (PRD decision 116, R47, DDD IMG-7)
+- 2026-12-02 · The image endpoint returns JSON with the Base64 image, its format and the covered regions. Rejected: image bytes only. (PRD decision 115, TC-34)
+- 2026-12-02 · A finding with an out-of-range span makes analysis throw. Rejected: skip with a warning. (PRD decision 114, DDD DET-2)
 - 2026-12-02 · `CreditCardRecognizer` context words come from `default_recognizers.yaml:33-35`, so the English word is `cc`. Rejected: the code constant's `cc `. (PRD decision 113, ADR-0026)
 - 2026-12-02 · A Spanish context word before a match already at 1.0 is tested as the reported supportive context word. (PRD decision 112, ADR-0027, TC-41)
 - 2026-12-02 · The hybrid client applies the threshold, then deduplicates and applies the allow list, as in-process analysis does. Corrects decision 55. Rejected: deduplicate first. (PRD decision 111, ADR-0009, DDD REM-3, R18)
