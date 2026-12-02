@@ -24,7 +24,7 @@ Chosen option: "Redacta tests every Spanish context word", because it keeps upst
 
 Rules:
 
-1. Every Spanish context word, ported from upstream or authored by Redacta, MUST have a Redacta test showing that it raises the score of a match it precedes (TC-41).
+1. Every Spanish context word, ported from upstream or authored by Redacta, MUST have a Redacta test showing that it raises the score of a match it precedes (TC-41). (Refined: for a match already at 1.0, the test asserts the reported supportive context word, see PRD decision 112.)
 2. A ported word that cannot raise a score under the word window (ADR-0005, ADR-0026) MUST go on the deviation list instead.
 
 ### Positive Consequences

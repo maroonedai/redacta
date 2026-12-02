@@ -29,7 +29,7 @@ Rules:
 
 1. The client MUST call the server only when the requested entities include an entity from the contract's static NER list (see ADR-0008), for image redaction, or for anonymize and deanonymize calls that use the encrypt or decrypt operator (see ADR-0017).
 2. For client calls, the server MUST run only remote recognizers.
-3. The client MUST merge local and remote results, deduplicate them with the same rules as in-process analysis, and only then apply the score threshold and the allow list.
+3. The client MUST merge local and remote results, deduplicate them with the same rules as in-process analysis, and only then apply the score threshold and the allow list. (Refined: the threshold comes before deduplication, as in-process analysis does, see PRD decision 111.)
 4. If the client cannot reach the server, the call MUST throw. It MUST NOT return partial local-only results.
 5. Serialization MUST use `System.Text.Json` source generation (strict AOT, see ADR-0003).
 6. `Redacta.Client` MUST implement `IDeanonymizer` by calling `POST /redacta/v1/deanonymize`. Decryption runs on the server with the server-configured key; the client never holds the key.

@@ -2,11 +2,18 @@
 
 One dated line per owner decision, newest first, with what it rejected and where it landed. Lines dated 2026-11-26 are backfilled from the PRD Decision Log; number 66 is retired there.
 
+- 2026-12-02 · `CreditCardRecognizer` context words come from `default_recognizers.yaml:33-35`, so the English word is `cc`. Rejected: the code constant's `cc `. (PRD decision 113, ADR-0026)
+- 2026-12-02 · A Spanish context word before a match already at 1.0 is tested as the reported supportive context word. (PRD decision 112, ADR-0027, TC-41)
+- 2026-12-02 · The hybrid client applies the threshold, then deduplicates and applies the allow list, as in-process analysis does. Corrects decision 55. Rejected: deduplicate first. (PRD decision 111, ADR-0009, DDD REM-3, R18)
+- 2026-12-02 · `encrypt` output is URL-safe base64 with `=` padding; `decrypt` accepts both. Rejected: no padding. (PRD decision 110, DDD ANO encrypt format)
+- 2026-12-02 · `IRecognizer` and `IPiiAnalyzer` add `AnalyzeAsync`; Azure and AI recognizers are async only. Rejected: synchronous interfaces that block. (PRD decision 109, ADR-0028, R1, DDD method table)
+- 2026-12-02 · Package tags are `<PackageId>-v<SemVer>`. Rejected: `<PackageId>/v<SemVer>`. (PRD decision 108, ADR-0029, TC-44)
+- 2026-12-02 · Redacta dependencies are packed with an explicit, already-published minimum version. Rejected: tag dependents on the same commit. (PRD decision 107, ADR-0029, TC-44)
 - 2026-12-02 · The docs are accepted as ready after the ninth review's fixes. (PRD Change Log)
 - 2026-12-02 · Third-party notices list only directly referenced packages; transitive ones carry their own. Rejected: list Skia, FreeType and libpng too. (PRD decision 106, ADR-0016)
 - 2026-12-02 · Unsplittable text (no sentence end or whitespace in 5,120 text elements) is cut at a text-element boundary. Rejected: throw an error. (PRD decision 105, ADR-0011)
 - 2026-12-02 · Decision 103 stands; its reason is corrected: upstream may boost a glued form such as `Passport#123456789`, which goes on the deviation list. Rejected: substring search of the window text for these words. (PRD decision 104, ADR-0026)
-- 2026-12-02 · Context words are matched as written, not normalized: a single word with `#`, a trailing space or a Thai combining mark never matches a window word. (Reason corrected by decision 104.) Rejected: normalize them by the window's word rule. (PRD decision 103, ADR-0026)
+- 2026-12-02 · Context words are matched as written, not normalized: a single word with `#` or a Thai combining mark never matches a window word. (Reason corrected by decision 104.) Rejected: normalize them by the window's word rule. (PRD decision 103, ADR-0026)
 - 2026-12-02 · Between the parts of a multi-word context word, only whitespace or one hyphen or slash may appear, as upstream; a comma or full stop prevents the match. Refines decision 99. Rejected: any separator. (PRD decision 102, ADR-0026)
 - 2026-12-02 · Decision 97's pointer applies to any rule a later ADR changes, not only a tightened one. Rejected: tightening only, relying on the Links section. (PRD decision 101, ADR-0003, ADR-0005, ADR-0008, ADR-0014)
 - 2026-12-02 · Every Spanish context word, ported or authored, gets a Redacta test showing it raises the score. Decision 82 stands; upstream does not test its Spanish words. Rejected: author all Spanish words. (PRD decision 100, ADR-0027)

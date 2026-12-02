@@ -12,7 +12,7 @@ Redacta: an open-source family of eight .NET 10 NuGet packages that port Presidi
 |---|---|
 | Scope, requirements (R*, US-*, NFR-*, TC-*), phasing, Decision Log, Change Log, Open Issues | `docs/PRD.md` |
 | Domain model: glossary, bounded contexts BC1 to BC6, aggregates, invariants (DET-*, ANO-*, PRV-*, IMG-*, REM-*, HST-*, TEL-*), events | `docs/DDD.md` |
-| Technical decisions (MADR) | `docs/adr/` (0001–0027) |
+| Technical decisions (MADR) | `docs/adr/` (0001–0029) |
 | One-line log of every owner decision | `docs/DECISIONS.md` |
 | Diagrams (D2 sources and SVG) | `docs/assets/diagrams/` |
 | Backlog: epics, stories, tasks, sprints | `backlog/manifest.json`, created on GitHub Projects with the `product-backlog-github` skill |

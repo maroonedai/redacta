@@ -92,7 +92,7 @@ Personas 2 to 4: Unvalidated assumptions. Their needs are inferred from the deci
 Priority uses Critical (blocks 1.0.0), High (required for 1.0.0), Medium (nice-to-have within 1.0.0) and Low (defer).
 
 **F1. `Redacta` core (Critical)**
-- R1. MUST expose `IPiiAnalyzer`, `IRecognizer` and `RecognizerResult`, plus a registry/orchestrator that runs all registered recognizers and merges results.
+- R1. MUST expose `IPiiAnalyzer`, `IRecognizer` and `RecognizerResult`, plus a registry/orchestrator that runs all registered recognizers and merges results. `IPiiAnalyzer` and `IRecognizer` also expose `AnalyzeAsync` for recognizers that call a network service (decision 109, ADR-0028).
 - R2. MUST use Presidio's canonical entity names (PERSON, CREDIT_CARD, US_SSN, ...) for every recognizer.
 - R3. MUST implement regex recognizers with `[GeneratedRegex]` and checksum validators where upstream uses them.
 - R4. MUST include generic recognizers and all 18 upstream countries (78 country recognizer files). Countries: Australia, Canada, Finland, Germany, India, Italy, Korea, Nigeria, Philippines, Poland, Singapore, South Africa, Spain, Sweden, Thai, Turkey, UK, US.
@@ -136,7 +136,7 @@ Priority uses Critical (blocks 1.0.0), High (required for 1.0.0), Medium (nice-t
 
 **F6. `Redacta.Client` (High)**
 - R17. MUST provide a typed `HttpClient` that implements the same `IPiiAnalyzer`, `IAnonymizer` and `IDeanonymizer`, plus an image method.
-- R18. MUST be hybrid: local regex recognizers run on the client, and for client calls the server runs only remote recognizers. The client merges local and remote results, dedupes, then applies the threshold and allow list. The NER entity list is a static list shipped in the client per contract version.
+- R18. MUST be hybrid: local regex recognizers run on the client, and for client calls the server runs only remote recognizers. The client merges local and remote results, applies the threshold, then dedupes and applies the allow list, in the same order as in-process analysis (DET-6, decision 111). The NER entity list is a static list shipped in the client per contract version.
 - R19. MUST use System.Text.Json source generation and be AOT- and trim-safe.
 - R44. MUST throw when the server cannot be reached. It MUST NOT return silent partial results.
 - R45. MUST send encrypt through `/redacta/v1/anonymize` and decrypt through `/redacta/v1/deanonymize`, because AES is unsupported in Blazor WASM.
@@ -258,19 +258,21 @@ This section is the engineering technical approach. The domain model is in the D
 | ADR-0006 | `[GeneratedRegex]`, golden tests and deviation list | 12, 20, 50, 62, 70, 97 | TC-21 to TC-23, TC-36 to TC-39 |
 | ADR-0007 | Presidio names canonical, Azure categories mapped | 11, 52 | TC-24 to TC-26 |
 | ADR-0008 | `MapRedacta` endpoints in the host backend | 16, 29, 38, 57, 68, 75, 80, 101 | TC-17 to TC-19, TC-32 to TC-35, TC-52 to TC-54, TC-58 |
-| ADR-0009 | Hybrid `Redacta.Client` | 55, 56, 68 | TC-54, TC-59 |
+| ADR-0009 | Hybrid `Redacta.Client` | 55, 56, 68, 111 | TC-54, TC-59 |
 | ADR-0010 | `MapRedacta` requires authorization by default | 76 | TC-17 |
 | ADR-0011 | `Redacta.Azure` auto-chunks long text | 18, 53, 54, 67, 105 | TC-27 to TC-31 |
 | ADR-0012 | Superseded by ADR-0018 (OCR via `IOcrEngine`, Vision Read default) | 35, 74 | None |
 | ADR-0013 | Image manipulation with SkiaSharp | 77, 98 | Package table |
-| ADR-0014 | Independent SemVer per package | 14, 42, 63, 69, 101 | TC-44, TC-45 |
+| ADR-0014 | Independent SemVer per package | 14, 42, 63, 69, 101, 107, 108 | TC-44, TC-45 |
 | ADR-0015 | Publish via nuget.org Trusted Publishing | 23, 24 | TC-42 |
 | ADR-0016 | MIT license with Presidio attribution | 6, 44, 88, 97, 106 | TC-46, TC-47, TC-56 |
 | ADR-0017 | AES-GCM for the encrypt and decrypt operators | 13, 28, 29, 61, 68, 71 | TC-13 to TC-15, TC-55, TC-59 |
 | ADR-0018 | OCR via `IOcrEngine`, Document Intelligence Read default, Vision Read opt-in (supersedes ADR-0012) | 35, 74, 81 | Feasibility table, TC-61 |
 | ADR-0019 | Spanish context words: port upstream's, author the rest (refines ADR-0005) | 5, 32, 82 | TC-41 |
-| ADR-0026 | Multi-word context words match as phrases in the word window (refines ADR-0005) | 99, 102, 103, 104 | R5, Feasibility table |
-| ADR-0027 | Every Spanish context word has a Redacta test (refines ADR-0019) | 100 | TC-41 |
+| ADR-0026 | Multi-word context words match as phrases in the word window (refines ADR-0005) | 99, 102, 103, 104, 113 | R5, Feasibility table |
+| ADR-0027 | Every Spanish context word has a Redacta test (refines ADR-0019) | 100, 112 | TC-41 |
+| ADR-0028 | Async analysis for recognizers that call a network service | 109 | R1 |
+| ADR-0029 | Dependency version floors and per-package tag format (refines ADR-0014) | 107, 108 | TC-44 |
 | ADR-0020 | Image DTOs ship additively in `Redacta` 1.1.0 (refines ADR-0008 and ADR-0014) | 79 | TC-34 |
 | ADR-0021 | Presidio attribution without the upstream NOTICE file (refines ADR-0016) | 88 | TC-46, TC-47 |
 | ADR-0022 | `CultureInvariant` required on every built-in pattern (refines ADR-0006) | 89 | TC-21 |
@@ -440,7 +442,7 @@ The server and client are deployed separately and versioned independently (ADR-0
 - **TC-38** MUST: the deviation list is one versioned file in the repo. Each entry gives the upstream test id, upstream SHA, reason (regex semantics, lemma vs word-window, unported dependency, out-of-scope normalizer, per-call flags) and observed vs expected span. CI fails on any golden failure with no entry, and on any entry whose case now passes (stale).
 - **TC-39** MUST: anonymizer tests port `presidio-anonymizer/tests` cases for conflict resolution and operators, at the same bar as TC-36: 100% pass or a deviation-list entry. Encrypt round-trip tests use Redacta's own AES-GCM vectors, since ADR-0017 drops Python compatibility.
 - **TC-40** MUST (Azure, decisions 19 and 73): integration tests run against real Azure on a labeled sample of 50 English and 50 Spanish sentences authored by the maintainers. They assert mapping, chunk-boundary merging (TC-30) and offset correctness, and report precision and recall. There is no pass threshold for precision or recall. They run only from a manual `workflow_dispatch` workflow against the maintainers' own test resource before each release, never on PRs.
-- **TC-41** MUST: every Spanish context word, ported from upstream or authored by Redacta (decisions 5 and 82), has a Redacta test showing it raises the score of a match it precedes (decision 100, ADR-0027). Upstream has no test that checks its Spanish words: the ES passport test with context asserts only a score range of 0.05 to 1.0 (`presidio-analyzer/tests/test_es_passport_recognizer.py` lines 26–27).
+- **TC-41** MUST: every Spanish context word, ported from upstream or authored by Redacta (decisions 5 and 82), has a Redacta test showing it raises the score of a match it precedes, or, when the match already scores 1.0, is reported as its supportive context word (decisions 100 and 112, ADR-0027). Upstream has no test that checks its Spanish words: the ES passport test with context asserts only a score range of 0.05 to 1.0 (`presidio-analyzer/tests/test_es_passport_recognizer.py` lines 26–27).
 
 #### 9. CI and publishing (ADR-0014, ADR-0015)
 
@@ -448,7 +450,7 @@ The server and client are deployed separately and versioned independently (ADR-0
   - Blocker: the `maroonedai` nuget.org organization does not exist yet.
   - Trusted Publishing policies have a scope for publishing new packages, so the first push of a never-published package ID needs no API key.
 - **TC-43** MUST: builds are deterministic, with `ContinuousIntegrationBuild=true` in CI, SourceLink (built into the .NET SDK for GitHub), `.snupkg` symbol packages and embedded untracked sources.
-- **TC-44** MUST: each package is versioned and released independently with MinVer 8.0.0 and a per-package git tag prefix (ADR-0014). Only the tagged package is packed. Each package ships 0.x previews as its phase lands, then 1.0.0. A package MUST NOT reach 1.0.0 before its Redacta dependencies have (ADR-0014 rule 5); `Redacta.AspNetCore` and `Redacta.Client` therefore reach 1.0.0 only after Phase 5.
+- **TC-44** MUST: each package is versioned and released independently with MinVer 8.0.0 and a per-package git tag prefix (ADR-0014). Only the tagged package is packed. Each package ships 0.x previews as its phase lands, then 1.0.0. A package MUST NOT reach 1.0.0 before its Redacta dependencies have (ADR-0014 rule 5); `Redacta.AspNetCore` and `Redacta.Client` therefore reach 1.0.0 only after Phase 5. Tags are `<PackageId>-v<SemVer>` (decision 108), and each Redacta dependency is packed with an explicit, already-published minimum version (decision 107, ADR-0029).
 - **TC-45** SHOULD: `EnablePackageValidation` with a baseline version per package, so CI catches breaking API changes that the independent SemVer would otherwise hide.
 - Docs: docfx to GitHub Pages (decision 22), built in the same workflow.
 
@@ -594,7 +596,7 @@ Dependencies: the nuget.org `maroonedai` organization must exist before the firs
 
 ### Decision Log
 
-All decisions were confirmed by the user. Decisions 1 to 26 came from a grilling session. Decisions 27 to 67 are the answers to the follow-up batch, and decisions 68 to 75 are the final batch (F1 to F8), and decisions 76 and 77 record ADR-0010 and ADR-0013 on their own, and decisions 78 to 80 are amendments C1, M2 and M7, all confirmed on 2026-11-26 and all accepted. Decisions 81 to 97 were confirmed on 2026-12-01 and decisions 98 to 106 on 2026-12-02, after a live fact check of the docs and an independent readiness review. Number 66 is retired: it was only a cross-reference to decision 65. Numbers are never reused. Alternatives are listed only where recorded. ADR numbers mark the decisions each ADR records.
+All decisions were confirmed by the user. Decisions 1 to 26 came from a grilling session. Decisions 27 to 67 are the answers to the follow-up batch, and decisions 68 to 75 are the final batch (F1 to F8), and decisions 76 and 77 record ADR-0010 and ADR-0013 on their own, and decisions 78 to 80 are amendments C1, M2 and M7, all confirmed on 2026-11-26 and all accepted. Decisions 81 to 97 were confirmed on 2026-12-01 and decisions 98 to 113 on 2026-12-02, after a live fact check of the docs and an independent readiness review. Number 66 is retired: it was only a cross-reference to decision 65. Numbers are never reused. Alternatives are listed only where recorded. ADR numbers mark the decisions each ADR records.
 
 | Date | Decision | Why | Alternatives rejected |
 |---|---|---|---|
@@ -652,7 +654,7 @@ All decisions were confirmed by the user. Decisions 1 to 26 came from a grilling
 | 2026-11-26 | 52. (D6) Unmapped Azure categories pass through uppercased. Address maps to LOCATION, Organization to ORGANIZATION, USUKPassportNumber to US_PASSPORT. (ADR-0007) | No PII is lost. | None recorded |
 | 2026-11-26 | 53. (D7) Overlapping chunk results of the same entity type merge to the union span, keeping the higher score. (ADR-0011) | Confirmed by the user. | None recorded |
 | 2026-11-26 | 54. (D8) Any Azure chunk or document error makes the whole analyze call throw. (ADR-0011) | No silent partial results. | None recorded |
-| 2026-11-26 | 55. (D9) Hybrid client: for client calls the server runs only remote recognizers. The client merges local and remote results, dedupes (DET rules), then applies the threshold and allow list. (ADR-0009) | Confirmed by the user. | None recorded |
+| 2026-11-26 | 55. (D9) Hybrid client: for client calls the server runs only remote recognizers. The client merges local and remote results, dedupes (DET rules), then applies the threshold and allow list. (Order corrected by decision 111.) (ADR-0009) | Confirmed by the user. | None recorded |
 | 2026-11-26 | 56. (D10) Client cannot reach the server: throw, with no silent partial results. (ADR-0009) | Confirmed by the user. | Partial local results |
 | 2026-11-26 | 57. (D11) Wire contract: versioned routes `/redacta/v1/...`, additive-only within a version, images as multipart/form-data. The server keeps the current and previous contract version (from contract v2 onward; deferred while only v1 exists, decision 80). Default limits 1 MB text and 10 MB images, configurable. HTTP endpoints do not accept user-supplied regex (ReDoS). Rate limiting is left to the host. The NER entity list for the client is a static list shipped per contract version. (ADR-0008) | Stable contract and abuse limits. | None recorded |
 | 2026-11-26 | 58. (D12) Names: separate `IDeanonymizer`, result type `AnonymizerResult`, `IImageRedactor`, `IDicomRedactor`. Conflict strategies are `MergeSimilarOrContained` (default) and `RemoveIntersections`. | Confirmed by the user. | A `None` strategy |
@@ -699,10 +701,17 @@ All decisions were confirmed by the user. Decisions 1 to 26 came from a grilling
 | 2026-12-02 | 100. Every Spanish context word, ported or authored, gets a Redacta test showing it raises the score (TC-41). Decision 82 stands; its reason is corrected: upstream does not test its Spanish words. (ADR-0027) | The ES passport test accepts any score from 0.05 to 1.0, and nothing tests the Spanish credit-card, NIF or NIE context. | Author all Spanish words, as decision 5 had it |
 | 2026-12-02 | 101. Decision 97's pointer applies to any rule a later ADR changes, not only a tightened one. Pointers added to ADR-0003 rules 6 and 7 (ADR-0025), ADR-0005 rules 2 and 3 (ADR-0026, ADR-0019), ADR-0008 rule 9 and ADR-0014 rule 5 (ADR-0020). (ADR-0003, ADR-0005, ADR-0008, ADR-0014) | A reader of the old rule must find the current one. | Tightening only, relying on the Links section |
 | 2026-12-02 | 102. Between the parts of a multi-word context word, only whitespace or one hyphen or slash (with optional whitespace) may appear, as in upstream's phrase pattern; a comma or full stop prevents the match. The phrase is matched on the window's text, and a typographic apostrophe matches a straight one. Refines decision 99. (ADR-0026) | Upstream's own test expects "driving, licence" and "I was driving. Licence" to get no boost. | Any separator, as ADR-0005's word model allows, with two deviation entries |
-| 2026-12-02 | 103. Context words are matched as written, not normalized by the window's word rule. Single words with `#` (`passport#`, `lic#`, `account#`, `rrn#`, `fin#`, `nric#`) or a trailing space (`cc `) never match a window word (reason corrected by decision 104); the three Thai words with combining marks never match and go on the deviation list. (ADR-0026) | Keeps score parity with upstream. | Normalize them, with deviation entries |
+| 2026-12-02 | 103. Context words are matched as written, not normalized by the window's word rule. Single words with `#` (`passport#`, `lic#`, `account#`, `rrn#`, `fin#`, `nric#`) never match a window word (reason corrected by decision 104); the three Thai words with combining marks never match and go on the deviation list. (ADR-0026) | Keeps score parity with upstream. | Normalize them, with deviation entries |
 | 2026-12-02 | 104. Decision 103 stands, with its reason corrected: upstream matches single context words by substring against spaCy lemmas, so it may boost a glued form such as `Passport#123456789` that Redacta does not; those cases go on the deviation list. (ADR-0026) | The premise "as upstream" was not true for glued forms (inferred from spaCy's tokenizer, not run). | Substring search of the window text for these words |
 | 2026-12-02 | 105. When 5,120 text elements contain no sentence end and no whitespace, `Redacta.Azure` cuts at a text-element boundary, as TC-28 says. (ADR-0011) | Long unbroken input, such as encoded data, is still analyzed. | Throw an error for unsplittable text |
 | 2026-12-02 | 106. Redacta's third-party notices list only the packages it references directly; transitive packages, such as SkiaSharp's native assets, carry their own notices. (ADR-0016) | NuGet delivers those packages with their notices; a copied list would drift. | List Skia, FreeType and libpng too |
+| 2026-12-02 | 107. Each package packs its Redacta dependencies with an explicit minimum-version property that names an already-published version, raised by the release checklist only when needed; a packaging test rejects a prerelease or unpublished minimum. (ADR-0029) | MinVer's computed version between tags is an unpublished prerelease, so a packed project reference could not be restored (ADR-0014 rule 2). | Tag a package and its dependents on the same commit |
+| 2026-12-02 | 108. Package tags are `<PackageId>-v<SemVer>` (for example `Redacta.Hosting-v0.1.0`), and `MinVerTagPrefix` is `<PackageId>-v`. (ADR-0029) | `Redacta-v` does not match `Redacta.Hosting-v`, so each package reads only its own tags. | `<PackageId>/v<SemVer>` |
+| 2026-12-02 | 109. `IRecognizer` and `IPiiAnalyzer` add `AnalyzeAsync`; pattern recognizers default to the synchronous path, and the Azure and AI recognizers implement only the async path. A synchronous analyze with a network recognizer registered throws `NotSupportedException`. (ADR-0028) | `IChatClient` and the Azure SDK are async; blocking cannot work in Blazor WASM and holds host threads. | Keep the interfaces synchronous and block |
+| 2026-12-02 | 110. The `encrypt` operator writes URL-safe base64 with `=` padding, as Presidio's `urlsafe_b64encode` does, and `decrypt` accepts padded and unpadded input. | Output looks the same as Presidio's. | No padding |
+| 2026-12-02 | 111. The hybrid client applies the threshold to local and remote findings, then deduplicates and applies the allow list, the same order as in-process analysis (DET-6). Corrects decision 55, which put deduplication first. (ADR-0009) | Upstream filters low scores before deduplication so recognizer-specific thresholds are not lost (`analyzer_engine.py:336-339`); the two paths must give the same result. | Deduplicate first, as decision 55 said |
+| 2026-12-02 | 112. When a Spanish context word precedes a match that already scores 1.0, its TC-41 test asserts the word is reported as the supportive context word instead of a score rise. (ADR-0027) | A checksum-validated match cannot rise above 1.0. | None recorded |
+| 2026-12-02 | 113. `CreditCardRecognizer` takes its English and Spanish context words from `default_recognizers.yaml:33-35`, as upstream does at run time, so the English word is `cc`, not the code constant's `cc ` with a trailing space. (ADR-0026) | Upstream's default registry loads the yaml context over the code constant. | The code constant's `cc ` |
 
 ### Change Log
 
@@ -723,6 +732,7 @@ All decisions were confirmed by the user. Decisions 1 to 26 came from a grilling
 | 2026-12-02 | Seventh independent review: decisions 99 to 101 and ADR-0026, ADR-0027 (R5, Features Out, Feasibility table, TC-41); decision 86 examples corrected (TC-36); decision intro and entry count; package graph shows the 0.x exception. | Review findings and owner answers. |
 | 2026-12-02 | Eighth independent review: decisions 102 and 103 (ADR-0026 match rules, R5, DDD DET-7.6 and DET-7.7); ADR-0014 rule 5 pointer added to decision 101; amendment notes in the decisions log; phrase count is 218. | Review findings and owner answers. |
 | 2026-12-02 | Ninth independent review: decisions 104 to 106 (ADR-0026, ADR-0011, ADR-0016, TC-28, TC-47, DDD PRV-2.3 and DET-7.6/7.7); phrase details in R5, DET-7.6 and the backlog; "ported from Presidio" link and SHA in R28, US-25, TC-46; two DDD cites; ADR-0013 license wording. Owner accepted the docs as ready after these fixes. | Review findings and owner answers. |
+| 2026-12-02 | Implementation steps written for all 73 stories exposed backlog gaps: decisions 107 to 113 and ADR-0028, ADR-0029 (R1, R18, TC-41, TC-44, DDD REM-3, ANO encrypt format, method table, DET-7.7). | Owner answers and review of the steps. |
 | 2026-12-01 | Decision 14 no longer cites ADR-0010 and ADR-0013; decisions 76 and 77 record them. | The new decision-to-ADR index check found the stale citation. |
 | 2026-12-01 | Third independent review: decisions 93 to 95 and ADR-0023, ADR-0024; upstream disabled-recognizer count corrected to 70; cited upstream line ranges corrected. | Review findings and owner answers. |
 
@@ -734,7 +744,7 @@ All decisions were confirmed by the user. Decisions 1 to 26 came from a grilling
 |---|---|---|
 | 1 | Title | Yes |
 | 2 | Author | Yes |
-| 3 | Decision Log | Yes (105 entries; number 66 retired) |
+| 3 | Decision Log | Yes (112 entries; number 66 retired) |
 | 4 | Change Log | Yes |
 | 5 | Overview | Yes |
 | 6 | Success Metrics | Yes (deviation count has no target; time to first sample not measured) |
