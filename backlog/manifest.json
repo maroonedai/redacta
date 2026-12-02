@@ -5,7 +5,7 @@
   "project_number": 0,
   "assignee": "ruben-maroonedai",
   "project_title": "Redacta SDLC Backlog",
-  "sprint_start": "2026-11-30",
+  "sprint_start": "2026-12-07",
   "sprint_days": 14,
   "gate_defaults": {
     "ready": [
@@ -138,8 +138,27 @@
               "depends_on": [
                 "DEVOPS-FOUND-1.T3"
               ]
+            },
+            {
+              "title": "Set the Redacta SDLC Backlog project to public after setup_project.py creates it: gh project edit <number> --owner maroonedai --visibility PUBLIC (decision 85)",
+              "sdlc": "deploy",
+              "smoke": [
+                "The project page opens for a signed-out visitor"
+              ],
+              "owns": []
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "adr": [
+              "docs/adr/0003-package-split-with-aot-tiers.md",
+              "docs/adr/0004-target-net10-only.md",
+              "docs/adr/0013-image-manipulation-with-skiasharp.md",
+              "docs/adr/0014-independent-semver-per-package.md"
+            ]
+          }
         },
         {
           "id": "DEVOPS-FOUND-2",
@@ -170,7 +189,15 @@
                 "CI-build job appears on the PR and produces nupkg artifacts"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "adr": [
+              "docs/adr/0015-publish-via-nuget-trusted-publishing.md"
+            ]
+          }
         },
         {
           "id": "DEVOPS-FOUND-3",
@@ -226,7 +253,15 @@
                 "DEVOPS-FOUND-3.T3"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "adr": [
+              "docs/adr/0023-aot-smoke-apps-gate-ci.md"
+            ]
+          }
         },
         {
           "id": "DEVOPS-FOUND-5",
@@ -266,7 +301,16 @@
                 "DOCS-FOUND-2.T5"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "adr": [
+              "docs/adr/0014-independent-semver-per-package.md",
+              "docs/adr/0015-publish-via-nuget-trusted-publishing.md"
+            ]
+          }
         },
         {
           "id": "DEVOPS-FOUND-6",
@@ -278,7 +322,7 @@
           "acceptance_criteria": [
             "Given nuget.org, When the owner signs up through a normal (non-embedded) browser, Then the maroonedai organization exists (ADR-0015 rule 2, decision 24).",
             "Given the organization, When the Trusted Publishing policy is configured, Then it trusts repository maroonedai/redacta and workflow release.yml, with the scope for publishing new packages (TC-42, ADR-0015).",
-            "Given the first package has been published, When the owner follows up, Then reservation of the Redacta.* ID prefix is requested (decision 24, GTM channels)."
+            "Given the nuget.org organization exists, When the owner follows up, Then reservation of the Redacta.* ID prefix is requested from nuget.org staff by email to account@nuget.org, with no publish-first rule (decision 83, GTM channels)."
           ],
           "owns": [
             "docs/maintainers/nuget-org.md"
@@ -286,12 +330,12 @@
           "depends_on": [],
           "tasks": [
             {
-              "title": "Create maroonedai organization on nuget.org (Microsoft account sign-up was blocked 2026-11-26; retry in normal browser), configure Trusted Publishing policy, reserve Redacta.* prefix after first publish",
+              "title": "Create maroonedai organization on nuget.org (Microsoft account sign-up was blocked 2026-11-26; retry in normal browser), configure Trusted Publishing policy, request the Redacta.* prefix reservation from nuget.org staff",
               "sdlc": "deploy",
               "smoke": [
                 "Sign up in a normal browser session, not an embedded or automated one",
                 "The maroonedai organization profile page resolves on nuget.org",
-                "After the first publish, the Redacta.* prefix reservation request is submitted"
+                "The Redacta.* prefix reservation request is sent to account@nuget.org"
               ]
             },
             {
@@ -301,7 +345,15 @@
                 "DEVOPS-FOUND-6.T1"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "adr": [
+              "docs/adr/0015-publish-via-nuget-trusted-publishing.md"
+            ]
+          }
         },
         {
           "id": "DOCS-FOUND-1",
@@ -349,7 +401,15 @@
                 "DOCS-FOUND-1.T2"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "adr": [
+              "docs/adr/0015-publish-via-nuget-trusted-publishing.md"
+            ]
+          }
         },
         {
           "id": "DOCS-FOUND-2",
@@ -359,7 +419,7 @@
           "sprint": 1,
           "title": "As an OSS adopter, I want Presidio attribution and third-party notices kept in the repo and every package so that licensing is compliant.",
           "acceptance_criteria": [
-            "Given the repo and each package, When inspected, Then Redacta's MIT LICENSE (Copyright (c) Redacta contributors) and Presidio's MIT notice and NOTICE content are included (US-25 AC1, R28, TC-46, ADR-0016 rules 1 and 6).",
+            "Given the repo and each package, When inspected, Then Redacta's MIT LICENSE (Copyright (c) Redacta contributors), Presidio's MIT copyright and permission notice, and a \"ported from Presidio\" statement with the upstream link and pinned SHA are included; the upstream NOTICE file is not copied (US-25 AC1, R28, TC-46, ADR-0021).",
             "Given THIRD-PARTY-NOTICES.md, Then it lists SkiaSharp (MIT) and fo-dicom (MS-PL), and libphonenumber-csharp (Apache-2.0) only if adopted after the TC-4 spike (TC-47, ADR-0016 rule 5).",
             "Given any package id or title, Then it does not contain Presidio (US-25 AC2, ADR-0016 rule 2).",
             "Given the README, Then it says 'port of Presidio (originally created by Microsoft); not affiliated with Microsoft' and does not describe Presidio as a current Microsoft project (US-25 AC3, TC-56).",
@@ -420,7 +480,17 @@
                 "DOCS-FOUND-2.T4"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "adr": [
+              "docs/adr/0013-image-manipulation-with-skiasharp.md",
+              "docs/adr/0016-mit-license-with-presidio-attribution.md",
+              "docs/adr/0021-presidio-attribution-without-upstream-notice.md"
+            ]
+          }
         },
         {
           "id": "QA-FOUND-1",
@@ -470,7 +540,15 @@
                 "QA-FOUND-1.T2"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "adr": [
+              "docs/adr/0006-regex-porting-with-generatedregex-golden-tests-and-deviation-list.md"
+            ]
+          }
         },
         {
           "id": "SPIKE-FOUND-1",
@@ -565,6 +643,19 @@
                 ]
               }
             ]
+          },
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0015-publish-via-nuget-trusted-publishing.md",
+              "docs/adr/0017-aes-gcm-for-encrypt-operator.md",
+              "docs/adr/0023-aot-smoke-apps-gate-ci.md"
+            ]
           }
         },
         {
@@ -657,6 +748,18 @@
                 ]
               }
             ]
+          },
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0015-publish-via-nuget-trusted-publishing.md",
+              "docs/adr/0017-aes-gcm-for-encrypt-operator.md"
+            ]
           }
         },
         {
@@ -668,7 +771,7 @@
           "sdlc_phase": "Plan",
           "title": "As a .NET application developer, I want the Azure-to-Presidio mapping table verified against the Azure.AI.TextAnalytics 5.3.0 PiiEntityCategory enum so that Azure results carry the right canonical names.",
           "acceptance_criteria": [
-            "Given the PiiEntityCategory values in Azure.AI.TextAnalytics 5.3.0, When compared with the TC-24 table, Then each row's Azure name is confirmed or corrected and every other value is listed as pass-through (TC-24, TC-25, PRD Open Issue 3).",
+            "Given the PiiEntityCategory values in Azure.AI.TextAnalytics 5.3.0, Then the 16 TC-24 Azure names stay confirmed (checked 2026-12-01; PRD Open Issue 3 resolved) and every other value is listed as pass-through, keyed by wire string, not C# property name (TC-24, TC-25).",
             "Given a mismatch with TC-24, Then it is raised as a PRD change before BE-AZURE-1 starts.",
             "Given the enumerated values, Then they are committed as a fixture the BE-AZURE-1 totality test reads."
           ],
@@ -682,7 +785,7 @@
           ],
           "tasks": [
             {
-              "title": "Enumerate PiiEntityCategory values from the 5.3.0 package in a throwaway console app and diff against TC-24",
+              "title": "Record the 2026-12-01 enum check (16 TC-24 rows confirmed; USUKPassportNumber wire value vs UsukPassportNumber property) in docs/spikes/azure-pii-categories.md",
               "sdlc": "plan",
               "owns": [
                 "tests/Spikes/AzureCategories/",
@@ -739,6 +842,16 @@
                 ]
               }
             ]
+          },
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "adr": [
+              "docs/adr/0007-canonical-presidio-entity-names-with-azure-mapping.md",
+              "docs/adr/0015-publish-via-nuget-trusted-publishing.md",
+              "docs/adr/0017-aes-gcm-for-encrypt-operator.md"
+            ]
           }
         },
         {
@@ -768,7 +881,15 @@
                 "DEVOPS-FOUND-7.T1"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "adr": [
+              "docs/adr/0002-ner-via-azure-ai-language-pii.md"
+            ]
+          }
         },
         {
           "id": "DEVOPS-FOUND-4",
@@ -817,7 +938,12 @@
                 "DEVOPS-FOUND-4.T2"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ]
+          }
         }
       ]
     },
@@ -867,7 +993,18 @@
                 "BE-CORE-1.T1"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0006-regex-porting-with-generatedregex-golden-tests-and-deviation-list.md"
+            ]
+          }
         },
         {
           "id": "BE-CORE-2",
@@ -920,7 +1057,15 @@
                 "BE-CORE-2.T2"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ]
+          }
         },
         {
           "id": "BE-CORE-3",
@@ -972,7 +1117,19 @@
                 "BE-CORE-3.T2"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0006-regex-porting-with-generatedregex-golden-tests-and-deviation-list.md",
+              "docs/adr/0022-cultureinvariant-required-on-built-in-patterns.md"
+            ]
+          }
         },
         {
           "id": "BE-CORE-4",
@@ -1026,7 +1183,15 @@
                 "BE-CORE-4.T1"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ]
+          }
         },
         {
           "id": "QA-CORE-1",
@@ -1036,7 +1201,7 @@
           "sprint": 2,
           "title": "As a maintainer, I want upstream test cases extracted as data and run as golden tests so that parity is measured without running Python.",
           "acceptance_criteria": [
-            "Given an upstream test file at the pinned SHA, When the extractor statically parses its pytest.mark.parametrize tuples, Then a JSON fixture of (text, expected_len, expected_positions, expected_score_ranges) is written and no Python is executed (TC-36, ADR-0006 rule 5, constraint 3).",
+            "Given an upstream test file at the pinned SHA, When the extractor statically parses its pytest.mark.parametrize cases, in any of the 13 tuple shapes starting (text, expected_len or (iban, expected_len and including module-level variables such as PREDEFINED_CASES and YAML_ENTRIES, Then a JSON fixture per case is written and no Python is executed (TC-36, ADR-0006 rule 5, decision 86, constraint 3).",
             "Given an upstream case containing non-BMP characters, Then the extractor flags it for manual UTF-16 offset conversion (TC-23).",
             "Given a golden run, Then span mismatches fail unless listed in the deviation list, and score-range mismatches are reported without failing (TC-36, TC-37, NFR-01).",
             "Given the golden suite, Then no external NER evaluation dataset is used (PRD Features Out)."
@@ -1077,7 +1242,15 @@
                 "QA-CORE-1.T2"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "adr": [
+              "docs/adr/0006-regex-porting-with-generatedregex-golden-tests-and-deviation-list.md"
+            ]
+          }
         },
         {
           "id": "SEC-CORE-1",
@@ -1123,7 +1296,18 @@
                 "tests/Redacta.Tests/Security/RegexTimeouts/"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0006-regex-porting-with-generatedregex-golden-tests-and-deviation-list.md"
+            ]
+          }
         },
         {
           "id": "SEC-CORE-2",
@@ -1175,7 +1359,18 @@
                 "SEC-CORE-2.T2"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0006-regex-porting-with-generatedregex-golden-tests-and-deviation-list.md"
+            ]
+          }
         }
       ]
     },
@@ -1253,7 +1448,18 @@
                 "BE-RECGEN-1.T3"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0006-regex-porting-with-generatedregex-golden-tests-and-deviation-list.md"
+            ]
+          }
         },
         {
           "id": "BE-RECGEN-2",
@@ -1304,18 +1510,28 @@
                 "BE-RECGEN-2.T1"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "adr": [
+              "docs/adr/0016-mit-license-with-presidio-attribution.md",
+              "docs/adr/0021-presidio-attribution-without-upstream-notice.md",
+              "docs/adr/0023-aot-smoke-apps-gate-ci.md"
+            ]
+          }
         }
       ]
     },
     {
       "id": "EPIC-RECCTRY",
-      "title": "Country recognizers: 18 countries, 77 upstream files",
+      "title": "Country recognizers: 18 countries, 78 upstream files",
       "fr": "FR-1 (F1 Redacta core): R3, R4, R34, R35; US-03; NFR 01",
       "phase": 1,
       "size": "XL",
       "sprint": 3,
-      "summary": "Port every file under predefined_recognizers/country_specific/ in batches (US; UK, Australia, Canada; India, Nigeria, Philippines, Singapore; South Africa; Spain; Germany, Italy; Poland, Sweden, Finland, Turkey; Korea, Thai) with golden tests; non-en/es countries registered language-agnostic; a coverage check proves all 77 files are ported.",
+      "summary": "Port every file under predefined_recognizers/country_specific/ in batches (US; UK, Australia, Canada; India, Nigeria, Philippines, Singapore; South Africa; Spain; Germany, Italy; Poland, Sweden, Finland, Turkey; Korea, Thai) with golden tests; non-en/es countries registered language-agnostic; a coverage check proves all 78 files are ported.",
       "stories": [
         {
           "id": "BE-RECCTRY-US",
@@ -1369,7 +1585,12 @@
                 "BE-CTX-1.T2"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ]
+          }
         },
         {
           "id": "BE-RECCTRY-A",
@@ -1424,7 +1645,12 @@
                 "BE-RECCTRY-US.T3"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ]
+          }
         },
         {
           "id": "BE-RECCTRY-A2",
@@ -1481,7 +1707,12 @@
                 "BE-RECCTRY-A.T3"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ]
+          }
         },
         {
           "id": "BE-RECCTRY-A3",
@@ -1532,7 +1763,12 @@
                 "BE-RECCTRY-A2.T3"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ]
+          }
         },
         {
           "id": "BE-RECCTRY-ES",
@@ -1543,7 +1779,8 @@
           "title": "As a .NET application developer, I want the Spain recognizers ported so that Spanish identifiers such as NIF and NIE are detected.",
           "acceptance_criteria": [
             "Given each file under country_specific/spain/, Then a C# recognizer and a golden test class exist, registered for es as upstream declares (US-03 AC1, R4, Feasibility Spanish row).",
-            "Given the upstream Spain test cases, Then 100% match spans or have a deviation entry (US-03 AC2, NFR-01)."
+            "Given the upstream Spain test cases, Then 100% match spans or have a deviation entry (US-03 AC2, NFR-01).",
+            "Given EsPassportRecognizer, Then it is registered and enabled by default, unlike upstream (default_recognizers.yaml:277 enabled: false), and the difference has a deviation-list entry (decision 87)."
           ],
           "owns": [
             "src/Redacta/Recognizers/Countries/Spain/",
@@ -1584,7 +1821,12 @@
                 "BE-RECCTRY-A3.T3"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ]
+          }
         },
         {
           "id": "BE-RECCTRY-B",
@@ -1639,7 +1881,15 @@
                 "BE-RECCTRY-ES.T3"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "adr": [
+              "docs/adr/0005-context-enhancement-via-lowercase-word-window.md"
+            ]
+          }
         },
         {
           "id": "BE-RECCTRY-B2",
@@ -1704,7 +1954,16 @@
                 "BE-RECCTRY-B.T3"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "adr": [
+              "docs/adr/0006-regex-porting-with-generatedregex-golden-tests-and-deviation-list.md",
+              "docs/adr/0022-cultureinvariant-required-on-built-in-patterns.md"
+            ]
+          }
         },
         {
           "id": "BE-RECCTRY-C",
@@ -1759,7 +2018,15 @@
                 "BE-RECCTRY-B2.T4"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "adr": [
+              "docs/adr/0006-regex-porting-with-generatedregex-golden-tests-and-deviation-list.md"
+            ]
+          }
         },
         {
           "id": "QA-RECCTRY-1",
@@ -1767,11 +2034,12 @@
           "estimate": "S",
           "priority": "P0",
           "sprint": 4,
-          "title": "As a maintainer, I want a check that all 77 upstream country recognizer files have a C# recognizer and a ported test class so that the breadth claim is verifiable.",
+          "title": "As a maintainer, I want a check that all 78 upstream country recognizer files have a C# recognizer and a ported test class so that the breadth claim is verifiable.",
           "acceptance_criteria": [
-            "Given a checked-in list of the 77 country recognizer files at the pinned SHA, When the coverage test runs, Then each maps to a C# recognizer and a golden test class (US-03 AC1, R4, objective 3).",
+            "Given a checked-in list of the 78 country recognizer files at the pinned SHA, When the coverage test runs, Then each maps to a C# recognizer and a golden test class (US-03 AC1, R4, objective 3).",
             "Given a German recognizer and a request in en or es, Then it runs (US-03 AC3).",
-            "Given options.Countries = [us], Then only US country recognizers are registered (US-03 AC4, R35)."
+            "Given options.Countries = [us], Then only US country recognizers are registered (US-03 AC4, R35).",
+            "Given upstream's default_recognizers.yaml, where 70 recognizers are enabled: false (68 of them country-specific), Then every Redacta country recognizer is enabled by default and one deviation-list entry records the difference (R35, decision 91)."
           ],
           "owns": [
             "tests/Redacta.Tests/Recognizers/CountryCoverage/"
@@ -1791,7 +2059,7 @@
             "CI-aot-smoke"
           ],
           "tasks": [
-            "Check in the list of 77 upstream country recognizer files with their target C# types",
+            "Check in the list of 78 upstream country recognizer files with their target C# types",
             {
               "title": "Coverage, language-agnostic and options.Countries tests",
               "sdlc": "test",
@@ -1799,7 +2067,12 @@
                 "QA-RECCTRY-1.T1"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ]
+          }
         }
       ]
     },
@@ -1810,7 +2083,7 @@
       "phase": 1,
       "size": "M",
       "sprint": 3,
-      "summary": "Replace spaCy lemmas with a lowercase word window using upstream defaults; author Spanish context words for generic and Spain recognizers only.",
+      "summary": "Replace spaCy lemmas with a lowercase word window using upstream defaults; Spanish context words for generic and Spain recognizers only: port upstream's where they exist, author the rest (ADR-0019).",
       "stories": [
         {
           "id": "BE-CTX-1",
@@ -1826,7 +2099,11 @@
             "Given a finding already enhanced by its recognizer, or a recognizer with no context words, Then no boost is applied (DET-7.3, DET-7.4).",
             "Given an enhanced finding, Then a new RecognizerResult is returned rather than mutating the input (TC-11, TC-12).",
             "Given upstream cases that depend on lemmas, Then they have deviation entries with reason lemma vs word window (ADR-0005, TC-38).",
-            "Given the context enhancer, Then no text normalizer and no PhraseContextAwareEnhancer are provided (PRD Features Out)."
+            "Given the context enhancer, Then no text normalizer and no PhraseContextAwareEnhancer are provided (PRD Features Out).",
+            "Given a context word of two or more parts (split at whitespace, hyphens and slashes), such as \"documento nacional de identidad\", When its parts appear in order in the text of the 5 words before a match, joined only by whitespace or one hyphen or slash (optional whitespace around it), starting at a word boundary, ending inside the window and not overlapping the match, Then the match gets one boost; the last part may start a longer word in substring mode (R5, DET-7.6, decisions 99 and 102, ADR-0026).",
+            "Given \"driver’s licence\" with context word \"driver's licence\", Then the typographic apostrophe matches the straight one and the score is boosted (decision 102, ADR-0026).",
+            "Given \"driving, licence ABC12345\" or \"I was driving. Licence ABC12345\" with context word \"driving licence\", Then the score is unchanged (decision 102, upstream tests/test_phrase_context_aware_enhancer.py:50-68).",
+            "Given context words with \"#\", a trailing space or Thai combining marks, Then they are matched as written and never raise a score; the three Thai words and glued forms such as Passport#123456789, which upstream may boost, have deviation entries (DET-7.7, decisions 103 and 104, ADR-0026)."
           ],
           "owns": [
             "src/Redacta/Context/",
@@ -1853,7 +2130,20 @@
                 "BE-CTX-1.T1"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0005-context-enhancement-via-lowercase-word-window.md",
+              "docs/adr/0006-regex-porting-with-generatedregex-golden-tests-and-deviation-list.md",
+              "docs/adr/0026-multi-word-context-words-match-as-phrases.md"
+            ]
+          }
         },
         {
           "id": "BE-CTX-2",
@@ -1864,9 +2154,10 @@
           "title": "As a .NET application developer, I want Spanish context words for the generic and Spain recognizers so that I can process Spanish content with the same confidence boosts.",
           "acceptance_criteria": [
             "Given language es, When I analyze, Then Spanish context words are applied to the generic and Spain recognizers (US-04 AC1, R6, DET-7.5).",
+            "Given the Spain recognizers and CreditCardRecognizer, Then their Spanish context words are upstream's, unchanged (es_nif_recognizer.py:29 and the others; default_recognizers.yaml lines 34-35) (decision 82, ADR-0019).",
             "Given language en, Then English context words are applied (US-04 AC2).",
             "Given any other country recognizer, Then no Redacta-authored Spanish words are added and its native words are kept (decision 32, DET-7.5).",
-            "Given the Redacta-authored Spanish words, Then they have their own tests, since upstream has none (TC-41)."
+            "Given every Spanish context word, ported or authored, Then a Redacta test shows it raises the score of a match it precedes, since upstream tests none of them (TC-41, decision 100, ADR-0027)."
           ],
           "owns": [
             "src/Redacta/Recognizers/Generic/",
@@ -1880,14 +2171,14 @@
           ],
           "tasks": [
             {
-              "title": "Author Spanish context words for the generic recognizers",
+              "title": "Author Spanish context words for the generic recognizers that have none upstream (ADR-0019 rule 2)",
               "owns": [
                 "src/Redacta/Recognizers/Generic/",
                 "src/Redacta/Recognizers/Phone/"
               ]
             },
             {
-              "title": "Author Spanish context words for the Spain recognizers",
+              "title": "Port upstream Spanish context words for the Spain recognizers and CreditCardRecognizer (ADR-0019 rule 1)",
               "owns": [
                 "src/Redacta/Recognizers/Countries/Spain/"
               ]
@@ -1903,7 +2194,19 @@
                 "BE-CTX-2.T2"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0019-spanish-context-words-port-upstream-then-author.md",
+              "docs/adr/0027-redacta-tests-every-spanish-context-word.md"
+            ]
+          }
         }
       ]
     },
@@ -1928,7 +2231,7 @@
             "Given RemoveIntersections, Then intersecting results are trimmed or removed per ANO-4; there is no None strategy (US-09 AC2, R38).",
             "Given results and an operator map with no entry for an entity and no DEFAULT, Then replace with <ENTITY_TYPE> is used (US-07 AC2, R10, ANO-6).",
             "Given input findings, Then they are not mutated, operators apply end to start, and OperatorResult offsets refer to the output text (ANO-1, ANO-7).",
-            "Given same-type findings separated only by whitespace, Then they are merged (ANO-5); given a span with Start > End or negative, Then a parameter error is raised (ANO-9).",
+            "Given same-type findings separated only by one or more ASCII spaces (U+0020), optionally followed by one trailing newline, Then they are merged, while a tab or a newline elsewhere in the gap does not merge (ANO-5, decision 90); given a span with Start > End or negative, Then a parameter error is raised (ANO-9).",
             "Given a call to IAnonymizer, Then it returns an AnonymizerResult (R9).",
             "Given the anonymizer, Then no None conflict strategy and no batch anonymizer engine is provided (PRD Features Out)."
           ],
@@ -1965,7 +2268,15 @@
                 "BE-ANON-1.T2"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ]
+          }
         },
         {
           "id": "BE-ANON-2",
@@ -2024,7 +2335,15 @@
                 "BE-ANON-2.T3"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ]
+          }
         },
         {
           "id": "BE-ANON-3",
@@ -2051,7 +2370,7 @@
           ],
           "tasks": [
             {
-              "title": "AES-GCM encrypt operator using System.Security.Cryptography.AesGcm",
+              "title": "AES-GCM encrypt operator using System.Security.Cryptography.AesGcm, created with new AesGcm(key, tagSizeInBytes: 16) (ADR-0017 rule 2; AesGcm(key) is SYSLIB0053)",
               "owns": [
                 "src/Redacta/Encryption/"
               ]
@@ -2078,7 +2397,19 @@
           ],
           "ci_gates": [
             "CI-aot-smoke"
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0006-regex-porting-with-generatedregex-golden-tests-and-deviation-list.md",
+              "docs/adr/0017-aes-gcm-for-encrypt-operator.md"
+            ]
+          }
         },
         {
           "id": "SEC-ANON-1",
@@ -2137,7 +2468,18 @@
                 "SEC-ANON-1.T3"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0017-aes-gcm-for-encrypt-operator.md"
+            ]
+          }
         },
         {
           "id": "QA-ANON-1",
@@ -2183,7 +2525,16 @@
                 "BE-RECCTRY-C.T3"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "adr": [
+              "docs/adr/0006-regex-porting-with-generatedregex-golden-tests-and-deviation-list.md",
+              "docs/adr/0017-aes-gcm-for-encrypt-operator.md"
+            ]
+          }
         }
       ]
     },
@@ -2261,7 +2612,18 @@
                 "BE-HOST-1.T2"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0003-package-split-with-aot-tiers.md"
+            ]
+          }
         }
       ]
     },
@@ -2367,6 +2729,21 @@
                 ]
               }
             ]
+          },
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0002-ner-via-azure-ai-language-pii.md",
+              "docs/adr/0006-regex-porting-with-generatedregex-golden-tests-and-deviation-list.md",
+              "docs/adr/0007-canonical-presidio-entity-names-with-azure-mapping.md",
+              "docs/adr/0015-publish-via-nuget-trusted-publishing.md",
+              "docs/adr/0017-aes-gcm-for-encrypt-operator.md"
+            ]
           }
         },
         {
@@ -2460,6 +2837,19 @@
                 ]
               }
             ]
+          },
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0003-package-split-with-aot-tiers.md",
+              "docs/adr/0015-publish-via-nuget-trusted-publishing.md",
+              "docs/adr/0017-aes-gcm-for-encrypt-operator.md"
+            ]
           }
         },
         {
@@ -2471,7 +2861,7 @@
           "title": "As a .NET application developer, I want long text chunked automatically so that I do not hit Azure limits.",
           "acceptance_criteria": [
             "Given a text of 12,000 text elements, When analyzed, Then it is split at sentence or whitespace boundaries into chunks of at most 5,120 elements with about 200 characters of overlap (US-12 AC1, R13, TC-27–TC-29).",
-            "Given more than 10 chunks, Then calls are batched at most 10 documents each (US-12 AC2, TC-27).",
+            "Given more than 5 chunks, Then calls are batched at most 5 documents each (US-12 AC2, TC-27).",
             "Given overlapping same-type results from adjacent chunks, Then they merge into the union span with the higher score, offsets relative to the original text (US-12 AC3, TC-30).",
             "Given text with emoji or combining marks, Then length is counted with StringInfo.LengthInTextElements and no split lands inside a surrogate pair or grapheme cluster (US-12 AC4, TC-28).",
             "Given an error on any chunk or document, Then the whole analyze call throws (US-12 AC5, R39, TC-31).",
@@ -2495,7 +2885,7 @@
               ]
             },
             {
-              "title": "Wire the chunker into AzureLanguageRecognizer: batches of 10, throw on any document error",
+              "title": "Wire the chunker into AzureLanguageRecognizer: batches of 5 (the PII limit), throw on any document error",
               "owns": [
                 "src/Redacta.Azure/Recognition/"
               ],
@@ -2562,6 +2952,19 @@
                 ]
               }
             ]
+          },
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0011-azure-recognizer-auto-chunks-long-text.md",
+              "docs/adr/0015-publish-via-nuget-trusted-publishing.md",
+              "docs/adr/0017-aes-gcm-for-encrypt-operator.md"
+            ]
           }
         },
         {
@@ -2614,7 +3017,16 @@
                 "QA-AZURE-1.T2"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "adr": [
+              "docs/adr/0002-ner-via-azure-ai-language-pii.md",
+              "docs/adr/0011-azure-recognizer-auto-chunks-long-text.md"
+            ]
+          }
         },
         {
           "id": "DOCS-AZURE-1",
@@ -2645,7 +3057,15 @@
                 "DOCS-AZURE-1.T1"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "adr": [
+              "docs/adr/0007-canonical-presidio-entity-names-with-azure-mapping.md"
+            ]
+          }
         }
       ]
     },
@@ -2713,7 +3133,20 @@
                 "BE-REM-1.T2"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0008-remote-access-via-mapredacta-endpoints-in-host-backend.md",
+              "docs/adr/0017-aes-gcm-for-encrypt-operator.md",
+              "docs/adr/0020-image-dtos-ship-in-redacta-1-1-0.md"
+            ]
+          }
         },
         {
           "id": "BE-ASPNET-1",
@@ -2728,7 +3161,7 @@
             "Given /anonymize or /deanonymize, Then the encryption key is read from server configuration only (US-08 AC5, R41, TC-55, REM-10).",
             "Given POST /redacta/v1/analyze with entities=[PERSON,LOCATION] and a spy local recognizer registered, When called, Then only recognizers for those entities run and the spy is not invoked (R18, TC-54, REM-3).",
             "Given a request, Then its cancellation token is passed to Azure calls (TC-18).",
-            "Given the 0.x text release, Then Redacta.AspNetCore does not yet reference Redacta.Image (decision 69).",
+            "Given the 0.x text release, Then Redacta.AspNetCore does not yet reference Redacta.Image (decision 96, ADR-0025).",
             "Given an endpoint failure or an error response, When it is returned or logged, Then the message, logs and activity tags contain no input text or detected value (NFR-08, TC-50).",
             "Given MapRedacta(), Then no built-in rate limiting and no user-supplied-regex endpoint is provided (PRD Features Out)."
           ],
@@ -2814,6 +3247,22 @@
                 ]
               }
             ]
+          },
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0008-remote-access-via-mapredacta-endpoints-in-host-backend.md",
+              "docs/adr/0009-hybrid-client-local-regex-server-ner.md",
+              "docs/adr/0014-independent-semver-per-package.md",
+              "docs/adr/0015-publish-via-nuget-trusted-publishing.md",
+              "docs/adr/0017-aes-gcm-for-encrypt-operator.md",
+              "docs/adr/0025-aspnetcore-0x-without-image-reference.md"
+            ]
           }
         },
         {
@@ -2891,6 +3340,17 @@
                   "devops"
                 ]
               }
+            ]
+          },
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "adr": [
+              "docs/adr/0008-remote-access-via-mapredacta-endpoints-in-host-backend.md",
+              "docs/adr/0010-mapredacta-requires-authorization-by-default.md",
+              "docs/adr/0015-publish-via-nuget-trusted-publishing.md",
+              "docs/adr/0017-aes-gcm-for-encrypt-operator.md"
             ]
           }
         },
@@ -2973,6 +3433,19 @@
                 ]
               }
             ]
+          },
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0008-remote-access-via-mapredacta-endpoints-in-host-backend.md",
+              "docs/adr/0015-publish-via-nuget-trusted-publishing.md",
+              "docs/adr/0017-aes-gcm-for-encrypt-operator.md"
+            ]
           }
         },
         {
@@ -3021,7 +3494,15 @@
                 "DOCS-ASPNET-1.T1"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "adr": [
+              "docs/adr/0010-mapredacta-requires-authorization-by-default.md"
+            ]
+          }
         },
         {
           "id": "BE-ASPNET-2",
@@ -3036,7 +3517,7 @@
             "Given an image upload, Then it is multipart/form-data, and an image over 10 MB is rejected with default options (US-14 AC4, AC5, TC-52, REM-7).",
             "Given the endpoint, Then Redacta.AspNetCore references Redacta.Image and authorization is required by default (R43, TC-17).",
             "Given the image/redact request and response DTOs and their JsonSerializerContext entries, Then they are added to Redacta core as an additive change released as Redacta 1.1.0, with checked-in v1 image fixtures and the CI-contract-fixtures gate green (TC-34, TC-35, R42, REM-4).",
-            "Given the image-size limit option, Then its default is 10 MB and it is configurable (R42, US-14 AC5).",
+            "Given the image-size limit option, Then its default is 10 MB and it is configurable (R42, US-14 AC4).",
             "Given an image/redact request carrying a PDF, Then it is rejected; PDF redaction is not provided (PRD Features Out)."
           ],
           "owns": [
@@ -3096,7 +3577,20 @@
           "ci_gates": [
             "CI-contract-fixtures",
             "CI-aot-smoke"
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0008-remote-access-via-mapredacta-endpoints-in-host-backend.md",
+              "docs/adr/0010-mapredacta-requires-authorization-by-default.md",
+              "docs/adr/0020-image-dtos-ship-in-redacta-1-1-0.md"
+            ]
+          }
         }
       ]
     },
@@ -3161,7 +3655,20 @@
                 "BE-CLIENT-1.T2"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0008-remote-access-via-mapredacta-endpoints-in-host-backend.md",
+              "docs/adr/0009-hybrid-client-local-regex-server-ner.md",
+              "docs/adr/0017-aes-gcm-for-encrypt-operator.md"
+            ]
+          }
         },
         {
           "id": "BE-CLIENT-2",
@@ -3236,7 +3743,19 @@
           ],
           "ci_gates": [
             "CI-aot-smoke"
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0008-remote-access-via-mapredacta-endpoints-in-host-backend.md",
+              "docs/adr/0009-hybrid-client-local-regex-server-ner.md"
+            ]
+          }
         },
         {
           "id": "DOCS-CLIENT-1",
@@ -3300,7 +3819,12 @@
                 "PERSON detected via the backend call"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ]
+          }
         },
         {
           "id": "SEC-CLIENT-1",
@@ -3337,7 +3861,19 @@
                 "tests/Smoke/SecretScan/"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0003-package-split-with-aot-tiers.md",
+              "docs/adr/0008-remote-access-via-mapredacta-endpoints-in-host-backend.md"
+            ]
+          }
         },
         {
           "id": "BE-CLIENT-3",
@@ -3376,7 +3912,18 @@
                 "BE-CLIENT-3.T1"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "adr": [
+              "docs/adr/0003-package-split-with-aot-tiers.md",
+              "docs/adr/0008-remote-access-via-mapredacta-endpoints-in-host-backend.md",
+              "docs/adr/0009-hybrid-client-local-regex-server-ner.md",
+              "docs/adr/0017-aes-gcm-for-encrypt-operator.md"
+            ]
+          }
         }
       ]
     },
@@ -3499,6 +4046,20 @@
                 ]
               }
             ]
+          },
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0002-ner-via-azure-ai-language-pii.md",
+              "docs/adr/0003-package-split-with-aot-tiers.md",
+              "docs/adr/0015-publish-via-nuget-trusted-publishing.md",
+              "docs/adr/0017-aes-gcm-for-encrypt-operator.md"
+            ]
           }
         },
         {
@@ -3545,18 +4106,23 @@
                 "DOCS-AI-1.T1"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ]
+          }
         }
       ]
     },
     {
       "id": "EPIC-IMAGE",
-      "title": "Redacta.Image: IImageRedactor with Vision Read and Document Intelligence Read",
+      "title": "Redacta.Image: IImageRedactor with Document Intelligence Read and Vision Read",
       "fr": "FR-8 (F8 Redacta.Image): R21, R22, R46, R52; US-19",
       "phase": 5,
       "size": "L",
       "sprint": 8,
-      "summary": "IOcrEngine with Azure AI Vision Read (default) and Azure Document Intelligence Read (opt-in), SkiaSharp painting, PNG/JPEG same-format output, language required; image docs and MAUI snippet.",
+      "summary": "IOcrEngine with Azure Document Intelligence Read (default) and Azure AI Vision Read (opt-in, retires 2028-09-25), SkiaSharp painting, PNG/JPEG same-format output, language required; image docs and MAUI snippet.",
       "stories": [
         {
           "id": "BE-IMG-1",
@@ -3568,10 +4134,10 @@
           "acceptance_criteria": [
             "Given an image redaction call with no language or an unsupported language, Then it throws (US-19 AC1, R52, TC-61, IMG-6).",
             "Given a PNG or JPEG whose OCR text contains an email, When redacted, Then the email's bounding region is covered with a solid fill and the output has the same format (US-19 AC2, R22, R46, IMG-8).",
-            "Given a user-supplied IOcrEngine, Then redaction uses it (US-19 AC5, R21); IOcrEngine is asynchronous (ADR-0012 rule 2).",
+            "Given a user-supplied IOcrEngine, Then redaction uses it (US-19 AC5, R21); IOcrEngine is asynchronous (ADR-0018 rule 2).",
             "Given a PDF, Then it is rejected as unsupported in v1 (US-19 AC6, R46).",
             "Given OCR words, Then empty words are dropped, text is joined by single spaces, polygons become axis-aligned boxes from min/max points, confidence is 0–1 with no default filter, allow-listed words get no box, and the input image is not mutated (IMG-1–IMG-5, TC-61).",
-            "Given ported upstream image tests that differ because of the OCR engine, Then they are deviation entries (ADR-0012, TC-38).",
+            "Given ported upstream image tests that differ because of the OCR engine, Then they are deviation entries (ADR-0018, TC-38).",
             "Given an OCR or redaction failure, When it is thrown or logged, Then the message, logs and activity tags contain no OCR text or detected value (NFR-08, TC-50).",
             "Given image redaction, Then PDF, OCR pre-processing (OpenCV filters), formats other than PNG and JPEG, and fills other than a solid color are not provided (PRD Features Out)."
           ],
@@ -3677,6 +4243,21 @@
                 ]
               }
             ]
+          },
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0006-regex-porting-with-generatedregex-golden-tests-and-deviation-list.md",
+              "docs/adr/0013-image-manipulation-with-skiasharp.md",
+              "docs/adr/0015-publish-via-nuget-trusted-publishing.md",
+              "docs/adr/0017-aes-gcm-for-encrypt-operator.md",
+              "docs/adr/0018-document-intelligence-read-as-default-ocr-engine.md"
+            ]
           }
         },
         {
@@ -3685,17 +4266,18 @@
           "estimate": "M",
           "priority": "P1",
           "sprint": 8,
-          "title": "As a .NET application developer, I want Azure AI Vision Read as the default OCR engine so that screenshots and photos are read synchronously.",
+          "title": "As a .NET application developer, I want Azure Document Intelligence Read as the default OCR engine so that image redaction keeps working after Vision Read retires.",
           "acceptance_criteria": [
-            "Given default configuration, When I redact an image, Then OCR uses Azure AI Vision Read through Azure.AI.Vision.ImageAnalysis 1.0.0 (US-19 AC3, R21, IMG-9.1).",
-            "Given the Redacta.Image builder extension on AddRedacta(), Then the Vision Read engine is registered as the default IOcrEngine (HST-3).",
-            "Given a request, Then its cancellation token is passed to the Vision call (TC-18).",
+            "Given default configuration, When I redact an image, Then OCR uses Azure Document Intelligence Read through Azure.AI.DocumentIntelligence 1.0.0 (US-19 AC3, R21, IMG-9.1, ADR-0018).",
+            "Given the Redacta.Image builder extension on AddRedacta(), Then the Document Intelligence Read engine is registered as the default IOcrEngine (HST-3).",
+            "Given polling, Then the request's cancellation token is honored (TC-18).",
+            "Given a PDF, Then it is still rejected even though the service accepts PDF (ADR-0018 rule 6).",
             "Given Redacta.Image, Then its project references Redacta.Hosting for the builder extension and Redacta.Hosting never references Redacta.Image (R40, TC-3)."
           ],
           "owns": [
-            "src/Redacta.Image/Ocr/VisionRead/",
+            "src/Redacta.Image/Ocr/DocumentIntelligence/",
             "src/Redacta.Image/DependencyInjection/",
-            "tests/Redacta.Image.Tests/VisionRead/"
+            "tests/Redacta.Image.Tests/DocumentIntelligence/"
           ],
           "depends_on": [
             "BE-IMG-1",
@@ -3703,13 +4285,13 @@
           ],
           "tasks": [
             {
-              "title": "Vision Read IOcrEngine",
+              "title": "Document Intelligence Read IOcrEngine with async polling",
               "owns": [
-                "src/Redacta.Image/Ocr/VisionRead/"
+                "src/Redacta.Image/Ocr/DocumentIntelligence/"
               ]
             },
             {
-              "title": "Redacta.Image builder extension registering Vision Read by default; reference Redacta.Hosting",
+              "title": "Redacta.Image builder extension registering Document Intelligence Read by default; reference Redacta.Hosting",
               "owns": [
                 "src/Redacta.Image/DependencyInjection/",
                 "src/Redacta.Image/Redacta.Image.csproj"
@@ -3719,10 +4301,10 @@
               ]
             },
             {
-              "title": "Vision Read engine tests against recorded SDK responses",
+              "title": "Document Intelligence engine tests against recorded SDK responses",
               "sdlc": "test",
               "owns": [
-                "tests/Redacta.Image.Tests/VisionRead/"
+                "tests/Redacta.Image.Tests/DocumentIntelligence/"
               ],
               "depends_on": [
                 "BE-IMG-2.T2"
@@ -3767,6 +4349,21 @@
                 ]
               }
             ]
+          },
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0003-package-split-with-aot-tiers.md",
+              "docs/adr/0008-remote-access-via-mapredacta-endpoints-in-host-backend.md",
+              "docs/adr/0015-publish-via-nuget-trusted-publishing.md",
+              "docs/adr/0017-aes-gcm-for-encrypt-operator.md",
+              "docs/adr/0018-document-intelligence-read-as-default-ocr-engine.md"
+            ]
           }
         },
         {
@@ -3775,29 +4372,29 @@
           "estimate": "M",
           "priority": "P1",
           "sprint": 8,
-          "title": "As a .NET application developer, I want to opt into Azure Document Intelligence Read so that scanned forms and IDs are read with the engine meant for documents.",
+          "title": "As a .NET application developer, I want to opt into Azure AI Vision Read so that screenshots and photos are read with one synchronous call until its retirement on 2028-09-25.",
           "acceptance_criteria": [
-            "Given .UseDocumentIntelligenceOcr(...), Then OCR uses Azure Document Intelligence Read through Azure.AI.DocumentIntelligence 1.0.0 (US-19 AC4, R21, IMG-9.2).",
-            "Given polling, Then the cancellation token is honored (TC-18).",
-            "Given a PDF, Then it is still rejected even though the service accepts PDF (ADR-0012 rule 6)."
+            "Given .UseVisionReadOcr(...), Then OCR uses Azure AI Vision Read through Azure.AI.Vision.ImageAnalysis 1.0.0 (US-19 AC4, R21, IMG-9.2).",
+            "Given a request, Then its cancellation token is passed to the Vision call (TC-18).",
+            "Given the docs site, Then the Vision Read page states the 2028-09-25 retirement (ADR-0018 rule 4)."
           ],
           "owns": [
-            "src/Redacta.Image/Ocr/DocumentIntelligence/",
+            "src/Redacta.Image/Ocr/VisionRead/",
             "src/Redacta.Image/DependencyInjection/",
-            "tests/Redacta.Image.Tests/DocumentIntelligence/"
+            "tests/Redacta.Image.Tests/VisionRead/"
           ],
           "depends_on": [
             "BE-IMG-2"
           ],
           "tasks": [
             {
-              "title": "Document Intelligence Read IOcrEngine with async polling",
+              "title": "Vision Read IOcrEngine",
               "owns": [
-                "src/Redacta.Image/Ocr/DocumentIntelligence/"
+                "src/Redacta.Image/Ocr/VisionRead/"
               ]
             },
             {
-              "title": "UseDocumentIntelligenceOcr builder extension",
+              "title": "UseVisionReadOcr builder extension",
               "owns": [
                 "src/Redacta.Image/DependencyInjection/"
               ],
@@ -3806,10 +4403,10 @@
               ]
             },
             {
-              "title": "Document Intelligence engine tests against recorded SDK responses",
+              "title": "Vision Read engine tests against recorded SDK responses",
               "sdlc": "test",
               "owns": [
-                "tests/Redacta.Image.Tests/DocumentIntelligence/"
+                "tests/Redacta.Image.Tests/VisionRead/"
               ],
               "depends_on": [
                 "BE-IMG-3.T2"
@@ -3854,6 +4451,20 @@
                 ]
               }
             ]
+          },
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0008-remote-access-via-mapredacta-endpoints-in-host-backend.md",
+              "docs/adr/0015-publish-via-nuget-trusted-publishing.md",
+              "docs/adr/0017-aes-gcm-for-encrypt-operator.md",
+              "docs/adr/0018-document-intelligence-read-as-default-ocr-engine.md"
+            ]
           }
         },
         {
@@ -3867,7 +4478,8 @@
             "Given the docs, Then they tell Linux container hosts to add the SkiaSharp.NativeAssets.Linux* package (US-24 AC1, R43, ADR-0003 rule 6).",
             "Given the docs, Then they have az CLI steps for Vision and Document Intelligence resources and the image residency and cost caveats (R30, TC-20).",
             "Given the docs, Then a MAUI snippet is present; there is no MAUI sample project (US-24 AC3, R27, decision 21).",
-            "Given THIRD-PARTY-NOTICES.md, Then SkiaSharp (MIT) and fo-dicom (MS-PL) are listed (TC-47)."
+            "Given THIRD-PARTY-NOTICES.md, Then SkiaSharp (MIT) and fo-dicom (MS-PL) are listed (TC-47).",
+            "Given the Document Intelligence free tier (F0), which accepts files up to 4 MB, Then the image docs tell F0 users to lower the 10 MB default image limit or use the paid tier (ADR-0018)."
           ],
           "owns": [
             "docs/site/articles/image/",
@@ -3907,7 +4519,22 @@
                 "DOCS-IMG-1.T2"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0003-package-split-with-aot-tiers.md",
+              "docs/adr/0013-image-manipulation-with-skiasharp.md",
+              "docs/adr/0016-mit-license-with-presidio-attribution.md",
+              "docs/adr/0018-document-intelligence-read-as-default-ocr-engine.md",
+              "docs/adr/0021-presidio-attribution-without-upstream-notice.md"
+            ]
+          }
         }
       ]
     },
@@ -4021,6 +4648,19 @@
                 ]
               }
             ]
+          },
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0003-package-split-with-aot-tiers.md",
+              "docs/adr/0015-publish-via-nuget-trusted-publishing.md",
+              "docs/adr/0017-aes-gcm-for-encrypt-operator.md"
+            ]
           }
         }
       ]
@@ -4076,7 +4716,17 @@
                 "DEVOPS-REL-0.T2"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "adr": [
+              "docs/adr/0006-regex-porting-with-generatedregex-golden-tests-and-deviation-list.md",
+              "docs/adr/0014-independent-semver-per-package.md",
+              "docs/adr/0024-upstream-diff-review-on-every-release.md"
+            ]
+          }
         },
         {
           "id": "DEVOPS-REL-1",
@@ -4136,7 +4786,15 @@
                 "DEVOPS-REL-1.T2"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "adr": [
+              "docs/adr/0024-upstream-diff-review-on-every-release.md"
+            ]
+          }
         },
         {
           "id": "DEVOPS-REL-2",
@@ -4206,7 +4864,16 @@
                 "DEVOPS-REL-2.T3"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "adr": [
+              "docs/adr/0014-independent-semver-per-package.md",
+              "docs/adr/0024-upstream-diff-review-on-every-release.md"
+            ]
+          }
         },
         {
           "id": "DOCS-REL-2",
@@ -4239,7 +4906,12 @@
                 "DOCS-REL-2.T1"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ]
+          }
         },
         {
           "id": "DOCS-REL-3",
@@ -4296,7 +4968,12 @@
                 "DOCS-REL-3.T3"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ]
+          }
         },
         {
           "id": "DEVOPS-REL-3",
@@ -4377,7 +5054,19 @@
                 "DEVOPS-REL-3.T4"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0014-independent-semver-per-package.md",
+              "docs/adr/0024-upstream-diff-review-on-every-release.md"
+            ]
+          }
         },
         {
           "id": "DEVOPS-REL-4",
@@ -4388,7 +5077,7 @@
           "title": "As an OSS adopter, I want Redacta.AspNetCore and Redacta.Client 0.x previews with the text endpoints so that I can try client-side detection as Phase 3 lands.",
           "acceptance_criteria": [
             "Given package-prefixed 0.x tags, When pushed, Then Redacta.AspNetCore and Redacta.Client publish as 0.x with the text endpoints only and neither reaches 1.0.0 (decision 69, ADR-0014 rule 5).",
-            "Given the 0.x Redacta.AspNetCore package, Then it has no dependency on the unpublished Redacta.Image (decision 69).",
+            "Given the 0.x Redacta.AspNetCore package, Then it has no dependency on the unpublished Redacta.Image (decision 96, ADR-0025).",
             "Given the release, Then the drift review is done (TC-49)."
           ],
           "owns": [
@@ -4435,7 +5124,17 @@
                 "DEVOPS-REL-4.T2"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "adr": [
+              "docs/adr/0014-independent-semver-per-package.md",
+              "docs/adr/0024-upstream-diff-review-on-every-release.md",
+              "docs/adr/0025-aspnetcore-0x-without-image-reference.md"
+            ]
+          }
         },
         {
           "id": "DEVOPS-REL-5",
@@ -4491,7 +5190,18 @@
                 "DEVOPS-REL-5.T2"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0024-upstream-diff-review-on-every-release.md"
+            ]
+          }
         },
         {
           "id": "DOCS-REL-1",
@@ -4542,7 +5252,20 @@
                 "DOCS-REL-1.T2"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0003-package-split-with-aot-tiers.md",
+              "docs/adr/0013-image-manipulation-with-skiasharp.md",
+              "docs/adr/0014-independent-semver-per-package.md"
+            ]
+          }
         },
         {
           "id": "DEVOPS-REL-6",
@@ -4620,7 +5343,19 @@
                 "DEVOPS-REL-6.T4"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "ddd": [
+              "docs/DDD.md"
+            ],
+            "adr": [
+              "docs/adr/0014-independent-semver-per-package.md",
+              "docs/adr/0024-upstream-diff-review-on-every-release.md"
+            ]
+          }
         },
         {
           "id": "DEVOPS-REL-7",
@@ -4700,7 +5435,16 @@
                 "DEVOPS-REL-7.T4"
               ]
             }
-          ]
+          ],
+          "docs": {
+            "prd": [
+              "docs/PRD.md"
+            ],
+            "adr": [
+              "docs/adr/0014-independent-semver-per-package.md",
+              "docs/adr/0024-upstream-diff-review-on-every-release.md"
+            ]
+          }
         }
       ]
     }
