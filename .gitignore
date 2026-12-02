@@ -1,8 +1,55 @@
+# OS
 .DS_Store
-docs/**/.pdfbuild/
-bin/
-obj/
-*.user
+Thumbs.db
+
+# .NET build output
+[Bb]in/
+[Oo]bj/
+artifacts/
+*.nupkg
+*.snupkg
+BenchmarkDotNet.Artifacts/
+
+# Test results and coverage
+TestResults/
+*.trx
+coverage/
+*.coverage
+coverage.*.xml
+
+# IDEs and editors
 .vs/
 .idea/
+.fleet/
+.vscode/*
+!.vscode/extensions.json
+*.user
+*.suo
+*.userprefs
+*.swp
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+.envrc
+appsettings.*.local.json
+*.pfx
+*.pem
+*.key
+
+# Logs
+*.log
+
+# Docs build
+docs/**/.pdfbuild/
+docs/site/_site/
+docs/site/api/
+
+# Backlog script state
 backlog/.state.json
+
+# Local agent notes and settings
+docs/handoff/
+.claude/settings.local.json
+CLAUDE.local.md
