@@ -98,7 +98,7 @@ One dated line per owner decision, newest first, with what it rejected and where
 - 2026-11-26 · Operators are replace, mask, hash, encrypt, decrypt, redact and keep. `custom` means the user implements their own `Operator` class. `surrogate_ahds` is out. Rejected: `surrogate_ahds`. (PRD decision 27)
 - 2026-11-26 · Logging redaction: point users to `Microsoft.Extensions.Compliance.Redaction`; do not build it. Rejected: Building a logging redactor. (PRD decision 26)
 - 2026-11-26 · Out of scope: presidio-cli, presidio-structured (pandas), standalone Docker service, Bicep/azd templates, local NER, Python compat, older TFMs. Rejected: The listed items. (PRD decision 25)
-- 2026-11-26 · NuGet owner is the `maroonedai` organization on nuget.org (to be created). Reserve ID prefix `Redacta.*` after first publish. (Prefix wording corrected by decision 83.). (PRD decision 24, ADR-0015)
+- 2026-11-26 · NuGet owner is the `maroonedai` organization on nuget.org (to be created). Reserve ID prefix `Redacta.*` after first publish. (Prefix wording corrected by decision 83.) (Organization created 2026-12-02.) (PRD decision 24, ADR-0015)
 - 2026-11-26 · CI and publishing use GitHub Actions with nuget.org Trusted Publishing (GitHub OIDC, no long-lived API key). Rejected: A long-lived API key. (PRD decision 23, ADR-0015)
 - 2026-11-26 · Docs are a docfx-generated site on GitHub Pages, plus the README. (PRD decision 22)
 - 2026-11-26 · Samples in repo: ASP.NET Core, worker, Blazor WASM. MAUI is a docs snippet only. Rejected: A MAUI sample project. (PRD decision 21)

@@ -354,7 +354,7 @@
           "sprint": 1,
           "title": "As a maintainer, I want the maroonedai organization on nuget.org with a Trusted Publishing policy so that the first publish can run keylessly.",
           "acceptance_criteria": [
-            "Given nuget.org, When the owner signs up through a normal (non-embedded) browser, Then the maroonedai organization exists (ADR-0015 rule 2, decision 24).",
+            "Given the maroonedai organization created on 2026-12-02, When the owner opens the confirmation link sent to the organization email, Then the organization page no longer shows the email as Pending (ADR-0015 rule 2, decision 24).",
             "Given the organization, When the Trusted Publishing policy is configured, Then it trusts repository maroonedai/redacta and workflow release.yml, with the scope for publishing new packages (TC-42, ADR-0015).",
             "Given the nuget.org organization exists, When the owner follows up, Then reservation of the Redacta.* ID prefix is requested from nuget.org staff by email to account@nuget.org, with no publish-first rule (decision 83, GTM channels)."
           ],
@@ -364,10 +364,10 @@
           "depends_on": [],
           "tasks": [
             {
-              "title": "Create maroonedai organization on nuget.org (Microsoft account sign-up was blocked 2026-11-26; retry in normal browser), configure Trusted Publishing policy, request the Redacta.* prefix reservation from nuget.org staff",
+              "title": "Confirm the maroonedai nuget.org organization email (organization created 2026-12-02), configure Trusted Publishing policy, request the Redacta.* prefix reservation from nuget.org staff",
               "sdlc": "deploy",
               "smoke": [
-                "Sign up in a normal browser session, not an embedded or automated one",
+                "The organization email shows confirmed, not Pending",
                 "The maroonedai organization profile page resolves on nuget.org",
                 "The Redacta.* prefix reservation request is sent to account@nuget.org"
               ]
@@ -389,9 +389,9 @@
             ]
           },
           "implementation": [
-            "T1 order: sign in to nuget.org from a normal desktop browser (the 2026-11-26 Microsoft account sign-up was blocked in an embedded session) and create the `maroonedai` organization before any publish (ADR-0015 rule 2, decision 24).",
+            "T1 order: the `maroonedai` organization was created on 2026-12-02 by nuget.org user `ruben-maroonedai`; first open the confirmation link sent to the organization email, since nuget.org blocks uploads until it is confirmed (its organization page, 2026-12-02: \"Uploading packages requires that you confirm your organization account\"; ADR-0015 rule 2, decision 24).",
             "From the organization's Trusted Publishing page add one policy: Repository Owner `maroonedai`, Repository `redacta`, Workflow File `release.yml` (file name only, no `.github/workflows/` path), Environment empty because release.yml uses none, and choose the option that lets the policy publish new package ids (nuget.org Trusted Publishing docs, TC-42).",
-            "Set the repo variable that DEVOPS-FOUND-5 reads: `GH_TOKEN=$(gh auth token --user ruben-maroonedai) gh variable set NUGET_USER --repo maroonedai/redacta` with the nuget.org profile name (a variable, not a secret; ADR-0015 rule 1 forbids only API keys).",
+            "Set the repo variable that DEVOPS-FOUND-5 reads: `GH_TOKEN=$(gh auth token --user ruben-maroonedai) gh variable set NUGET_USER --repo maroonedai/redacta` with the nuget.org profile name `ruben-maroonedai` (a variable, not a secret; ADR-0015 rule 1 forbids only API keys).",
             "Email account@nuget.org asking to reserve the `Redacta.*` id prefix, naming the organization and `maroonedai/redacta`; do not wait for a first publish, since no nuget.org rule requires one (decision 83, ADR-0015 rule 2).",
             "T2: reopen the policy page and check all four fields, then write `docs/maintainers/nuget-org.md` with the date, organization URL, policy fields, the `NUGET_USER` variable name, and the date the prefix request was sent. Record no personal names, emails other than account@nuget.org, or credentials (ADR-0016 rule 6)."
           ]

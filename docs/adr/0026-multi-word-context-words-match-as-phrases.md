@@ -6,7 +6,7 @@
 
 ## Context and Problem Statement
 
-ADR-0005 matches each context word against single lowercased words in a 5-word window, by substring. A context word of several words, such as "documento nacional de identidad" (`es_nif_recognizer.py:29`) or "driving licence", can never be a substring of one word, so it never raises a score. Upstream handles these words with `PhraseContextAwareEnhancer`, which its default analyzer runs after the lemma enhancer (`analyzer_engine.py:146-148`); its docstring says the lemma enhancer "never matches" a context word containing whitespace, a hyphen or a slash (`phrase_context_aware_enhancer.py:74-77`). Decision 33 left that enhancer out of v1. At the pinned SHA, 214 of the 581 `CONTEXT` entries in the country recognizers and 5 of the 42 in the generic recognizers contain whitespace, a hyphen or a slash. How should Redacta match them?
+ADR-0005 matches each context word against single lowercased words in a 5-word window, by substring. A context word of several words, such as "documento nacional de identidad" (`es_nif_recognizer.py:29`) or "driving licence", can never be a substring of one word, so it never raises a score. Upstream handles these words with `PhraseContextAwareEnhancer`, which its default analyzer runs after the lemma enhancer (`analyzer_engine.py:146-148`); its docstring says the lemma enhancer "never matches" a context word containing whitespace, a hyphen or a slash (`phrase_context_aware_enhancer.py:74-77`). Decision 33 left that enhancer out of v1. At the pinned SHA, 218 of the 591 `CONTEXT` entries in the country recognizers (counting the list that `za_phone_number_recognizer.py:55` appends to `PhoneRecognizer.CONTEXT`) and 5 of the 42 in the generic recognizers contain whitespace, a hyphen or a slash (corrected 2026-12-02). How should Redacta match them?
 
 ## Decision Drivers
 
@@ -34,7 +34,7 @@ Rules:
 
 ### Positive Consequences
 
-* The 218 phrases at the pinned SHA (214 country and 4 generic context words with two or more parts under rule 1) take effect, including the Spanish NIF, NIE and passport phrases.
+* The 222 phrases at the pinned SHA (218 country and 4 generic context words with two or more parts under rule 1, not counting the three Thai words of rule 5) take effect (corrected 2026-12-02), including the Spanish NIF, NIE and passport phrases.
 * Hyphen, slash and typographic-apostrophe variants ("driving-licence", "driver’s licence") match, as upstream's do.
 * A comma or full stop between two words does not create a false boost.
 

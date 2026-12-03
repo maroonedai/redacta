@@ -26,7 +26,7 @@ Chosen option: "Trusted Publishing", because it removes long-lived API keys whil
 Rules:
 
 1. CI MUST NOT store a nuget.org API key.
-2. The `maroonedai` nuget.org organization MUST be created before the first publish. The `Redacta.*` ID prefix reservation SHOULD be requested from nuget.org (corrected 2026-12-01).
+2. The `maroonedai` nuget.org organization MUST be created before the first publish (created 2026-12-02). The `Redacta.*` ID prefix reservation SHOULD be requested from nuget.org (corrected 2026-12-01).
 
 ### Positive Consequences
 
