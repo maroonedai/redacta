@@ -2,6 +2,7 @@
 
 One dated line per owner decision, newest first, with what it rejected and where it landed. Lines dated 2026-11-26 are backfilled from the PRD Decision Log; number 66 is retired there.
 
+- 2026-12-02 · The solution file is `Redacta.slnx`. Rejected: `Redacta.sln` created with `--format sln`. (PRD decision 120, PRD CI and publishing)
 - 2026-12-02 · Deviation-list entries have a kind, `test` or `behavior`; behavior entries are exempt from the stale check. Rejected: a separate list. (PRD decision 119, TC-38)
 - 2026-12-02 · `RedactaOptions.Entities` is the default entity list for requests that name none. Rejected: a registration filter. (PRD decision 118, R35)
 - 2026-12-02 · Package validation starts at each package's 1.0.0. Rejected: from the first 0.x. (PRD decision 117, TC-45)

@@ -2,7 +2,7 @@
   "repo": "maroonedai/redacta",
   "owner": "maroonedai",
   "owner_type": "organization",
-  "project_number": 0,
+  "project_number": 3,
   "assignee": "ruben-maroonedai",
   "project_title": "Redacta SDLC Backlog",
   "sprint_start": "2026-12-07",
@@ -92,7 +92,7 @@
             "Given any packed package, Then each Redacta dependency in its nuspec has the explicit, already-published minimum version from its csproj property, never a MinVer prerelease, and tags follow `<PackageId>-v<SemVer>` (decisions 107 and 108, ADR-0029)."
           ],
           "owns": [
-            "Redacta.sln",
+            "Redacta.slnx",
             "global.json",
             "Directory.Build.props",
             "src/",
@@ -101,9 +101,9 @@
           "depends_on": [],
           "tasks": [
             {
-              "title": "Create Redacta.sln, global.json and the eight src/<Package>/ projects plus tests/<Package>.Tests/ projects (net10.0 only)",
+              "title": "Create Redacta.slnx, global.json and the eight src/<Package>/ projects plus tests/<Package>.Tests/ projects (net10.0 only)",
               "owns": [
-                "Redacta.sln",
+                "Redacta.slnx",
                 "global.json",
                 "src/",
                 "tests/",
@@ -162,7 +162,7 @@
             ]
           },
           "implementation": [
-            "T1: run `dotnet new sln -n Redacta --format sln` (the .NET 10 default is `.slnx`, but the story owns `Redacta.sln`), pin a .NET 10 SDK in `global.json`, then add the eight `src/<Package>/` class libraries plus `tests/<Package>.Tests/` and `tests/Redacta.Packaging.Tests/`, every project with `<TargetFramework>net10.0</TargetFramework>` and no other TFM (TC-57, ADR-0004 rule 1). Use xUnit v3 in every test project and look up the current `xunit.v3` version with context7 before adding it; later stories reuse this choice. Add a root `.gitignore` for `bin/`, `obj/`, `artifacts/` and `BenchmarkDotNet.Artifacts/`. Add `tests/Directory.Build.props` with `IsPackable=false`, importing the root file via `GetPathOfFileAbove`. Add `<InternalsVisibleTo Include=\"Redacta.Tests\" />` to src/Redacta/Redacta.csproj so tests can reach internal helpers without making them public.",
+            "T1: run `dotnet new sln -n Redacta`, which creates `Redacta.slnx` because `.slnx` is the .NET 10 default format (decision 120), pin a .NET 10 SDK in `global.json`, then add the eight `src/<Package>/` class libraries plus `tests/<Package>.Tests/` and `tests/Redacta.Packaging.Tests/`, every project with `<TargetFramework>net10.0</TargetFramework>` and no other TFM (TC-57, ADR-0004 rule 1). Use xUnit v3 in every test project and look up the current `xunit.v3` version with context7 before adding it; later stories reuse this choice. Add a root `.gitignore` for `bin/`, `obj/`, `artifacts/` and `BenchmarkDotNet.Artifacts/`. Add `tests/Directory.Build.props` with `IsPackable=false`, importing the root file via `GetPathOfFileAbove`. Add `<InternalsVisibleTo Include=\"Redacta.Tests\" />` to src/Redacta/Redacta.csproj so tests can reach internal helpers without making them public.",
             "T2: in `Directory.Build.props` set `ContinuousIntegrationBuild=true` when `$(GITHUB_ACTIONS)` is `true`, plus `PublishRepositoryUrl`, `EmbedUntrackedSources`, `IncludeSymbols` and `SymbolPackageFormat=snupkg` (TC-43; SourceLink ships in the SDK, add no package). Set `IsAotCompatible=true` and `TreatWarningsAsErrors=true` in a PropertyGroup conditioned on `$(MSBuildProjectName)` being `Redacta`, `Redacta.Hosting` or `Redacta.Client` (TC-5, R7, ADR-0003 rule 1); leave the best-effort packages with analyzers on and no suppressions (ADR-0003 rule 4).",
             "In `src/Redacta/Redacta.csproj` add no ProjectReference and one PackageReference, `Microsoft.Extensions.Logging.Abstractions` (TC-1, TC-50). Wire the ProjectReference edges exactly as ADR-0003 rule 7 lists them: Hosting and Client to `Redacta`; Azure, AI and Image to `Redacta.Hosting`; Image.Dicom to `Redacta.Image`; AspNetCore to `Redacta.Hosting` only for now, since the `Redacta.Image` edge starts at 1.0.0 (ADR-0025 rules 1 and 2).",
             "T3: put a PackageReference to MinVer 8.0.0 with `PrivateAssets=all` in `src/Directory.Build.props` (import the root file through `GetPathOfFileAbove`, since MSBuild loads only the nearest one) so tests stay unversioned. In each `src/<Package>.csproj` set `MinVerTagPrefix` to `<PackageId>-v` (for example `Redacta.Hosting-v`). The trailing `-v` matters: MinVer matches prefixes case-insensitively, so a bare `Redacta.` prefix would also catch every `Redacta.*` tag (ADR-0014 rule 3, TC-44, R24).",
@@ -212,7 +212,7 @@
           "implementation": [
             "Name the single job `CI-build` (the gate name used by every Done checklist, TC-42) in `.github/workflows/ci.yml` with `on: pull_request` and `on: push` to `main`, `permissions: contents: read`, and no `secrets.` reference of any kind (US-22 AC2).",
             "Check out with `fetch-depth: 0` (a shallow clone hides tags, so MinVer falls back to the default version) and use `actions/setup-dotnet` with `global-json-file: global.json`.",
-            "Run `dotnet restore`, `dotnet build -c Release --no-restore` and `dotnet test -c Release --no-build` on `Redacta.sln`, then `dotnet pack -c Release --no-build -o artifacts` for each `src/*/*.csproj`. Untagged builds produce `0.0.0-alpha.0.<height>` versions, which is expected.",
+            "Run `dotnet restore`, `dotnet build -c Release --no-restore` and `dotnet test -c Release --no-build` on `Redacta.slnx`, then `dotnet pack -c Release --no-build -o artifacts` for each `src/*/*.csproj`. Untagged builds produce `0.0.0-alpha.0.<height>` versions, which is expected.",
             "Upload `artifacts/*.nupkg` and `artifacts/*.snupkg` with `actions/upload-artifact` (T1; TC-43 symbol packages).",
             "Add one job per gate and keep each job independent, because DEVOPS-FOUND-3 (`CI-aot-smoke`), DOCS-FOUND-1 (`CI-docs`) and DEVOPS-FOUND-4 (`CI-bench`) append their own jobs to this file; do not merge them into one job or a shared matrix.",
             "T2: open a throwaway PR, confirm the `CI-build` job runs build, test and pack green and lists the nupkg artifacts, then close the PR without merging."
@@ -283,7 +283,7 @@
           },
           "implementation": [
             "T1: create `tests/Smoke/Redacta.AotSmoke` as a console app with `PublishAot=true` and `TreatWarningsAsErrors=true`, ProjectReference to `Redacta` and `Redacta.Hosting` only. Add `<TrimmerRootAssembly Include=\"Redacta\" />` and the same for `Redacta.Hosting`, plus `TrimmerSingleWarn=false`, so every method is analyzed and each IL2xxx/IL3xxx warning is reported, not only code the smoke `Main` happens to call (TC-6, R7, ADR-0023 rule 1).",
-            "T2: create `tests/Smoke/Redacta.WasmSmoke` as a standalone Blazor WebAssembly app (`Microsoft.NET.Sdk.BlazorWebAssembly`) with a ProjectReference to `Redacta.Client` only (TC-2), `TreatWarningsAsErrors=true`, and a `TrimmerRootAssembly` entry for `Redacta.Client`. Do not add either smoke app to `Redacta.sln` (the story does not own it); CI publishes them by project path.",
+            "T2: create `tests/Smoke/Redacta.WasmSmoke` as a standalone Blazor WebAssembly app (`Microsoft.NET.Sdk.BlazorWebAssembly`) with a ProjectReference to `Redacta.Client` only (TC-2), `TreatWarningsAsErrors=true`, and a `TrimmerRootAssembly` entry for `Redacta.Client`. Do not add either smoke app to `Redacta.slnx` (the story does not own it); CI publishes them by project path.",
             "T3 in `ci.yml`: add job `CI-aot-smoke` on `ubuntu-latest` (Native AOT needs the clang and zlib toolchain; see the .NET Native AOT prerequisites) that runs `dotnet publish tests/Smoke/Redacta.AotSmoke -c Release -r linux-x64 -warnaserror` and `dotnet publish tests/Smoke/Redacta.WasmSmoke -c Release -warnaserror` on every pull request. Any warning from either publish fails the job (ADR-0023 rule 2, NFR-02).",
             "In the same job, after the WASM publish, sum the bytes of `tests/Smoke/Redacta.WasmSmoke/bin/Release/net10.0/publish/wwwroot/_framework/*.br` (the compressed download; check which compressed variants the publish emitted) and append a markdown size table to `$GITHUB_STEP_SUMMARY`. Never `exit 1` on size (TC-8, R49, NFR-07); SPIKE-FOUND-1 reuses this same measure for its size delta.",
             "T4: on a throwaway branch (never merged) add a reflection call such as `Type.GetType(name)` with `Activator.CreateInstance` inside `src/Redacta` and confirm `CI-aot-smoke` goes red on the trim or AOT warning, then delete the branch."
@@ -364,7 +364,7 @@
           "depends_on": [],
           "tasks": [
             {
-              "title": "Confirm the maroonedai nuget.org organization email (organization created 2026-12-02), configure Trusted Publishing policy, request the Redacta.* prefix reservation from nuget.org staff",
+              "title": "Configure the Trusted Publishing policy for the maroonedai nuget.org organization (created and email-confirmed 2026-12-02), request the Redacta.* prefix reservation from nuget.org staff",
               "sdlc": "deploy",
               "smoke": [
                 "The organization email shows confirmed, not Pending",
@@ -389,7 +389,7 @@
             ]
           },
           "implementation": [
-            "T1 order: the `maroonedai` organization was created on 2026-12-02 by nuget.org user `ruben-maroonedai`; first open the confirmation link sent to the organization email, since nuget.org blocks uploads until it is confirmed (its organization page, 2026-12-02: \"Uploading packages requires that you confirm your organization account\"; ADR-0015 rule 2, decision 24).",
+            "T1 order: the `maroonedai` organization was created on 2026-12-02 by nuget.org user `ruben-maroonedai`, and its email was confirmed the same day; nuget.org blocks uploads until it is (its organization page, 2026-12-02: \"Uploading packages requires that you confirm your organization account\"; ADR-0015 rule 2, decision 24).",
             "From the organization's Trusted Publishing page add one policy: Repository Owner `maroonedai`, Repository `redacta`, Workflow File `release.yml` (file name only, no `.github/workflows/` path), Environment empty because release.yml uses none, and choose the option that lets the policy publish new package ids (nuget.org Trusted Publishing docs, TC-42).",
             "Set the repo variable that DEVOPS-FOUND-5 reads: `GH_TOKEN=$(gh auth token --user ruben-maroonedai) gh variable set NUGET_USER --repo maroonedai/redacta` with the nuget.org profile name `ruben-maroonedai` (a variable, not a secret; ADR-0015 rule 1 forbids only API keys).",
             "Email account@nuget.org asking to reserve the `Redacta.*` id prefix, naming the organization and `maroonedai/redacta`; do not wait for a first publish, since no nuget.org rule requires one (decision 83, ADR-0015 rule 2).",
@@ -720,7 +720,7 @@
             ]
           },
           "implementation": [
-            "T1: under `tests/Spikes/PhoneNumbers/` create two apps, a NativeAOT console app and a trimmed Blazor WebAssembly app, both with `PackageReference libphonenumber-csharp` 9.0.44 (its package has a `net10.0` lib). Base the WASM app on `tests/Smoke/Redacta.WasmSmoke` plus the reference so the size delta is meaningful. Keep both out of `Redacta.sln` and out of `ci.yml` (not owned); runs are local.",
+            "T1: under `tests/Spikes/PhoneNumbers/` create two apps, a NativeAOT console app and a trimmed Blazor WebAssembly app, both with `PackageReference libphonenumber-csharp` 9.0.44 (its package has a `net10.0` lib). Base the WASM app on `tests/Smoke/Redacta.WasmSmoke` plus the reference so the size delta is meaningful. Keep both out of `Redacta.slnx` and out of `ci.yml` (not owned); runs are local.",
             "Call `PhoneNumberUtil.GetInstance().FindNumbers(text, region, leniency, maxTries)`, the C# counterpart of upstream `phonenumbers.PhoneNumberMatcher(text, region, leniency=...)` at `phone_recognizer.py:68` and `za_phone_number_recognizer.py:92`. Then call `GetRegionCodeForNumber` and `GetNumberType`, which the ZA recognizer uses at lines 97 and 111 (TC-4, DET-16).",
             "Add `<TrimmerRootAssembly Include=\"PhoneNumbers\" />` and `TrimmerSingleWarn=false` so each IL2xxx/IL3xxx warning is listed. Publish with `dotnet publish -c Release -r <rid>`, capture the log, and count `warning IL` lines by origin: `PhoneNumbers.dll` versus the spike app (TC-6, R32). Also run the published AOT binary on one sample number and check it finds a match, because the library loads its metadata from embedded resources at run time and a clean publish can still fail.",
             "T2: publish `tests/Smoke/Redacta.WasmSmoke` and the spike WASM app, sum the compressed `wwwroot/_framework/*.br` bytes for each using the same measure as DEVOPS-FOUND-3, and record the delta in `docs/spikes/libphonenumber.md` with the date, RID and warning counts (NFR-07; no size gate, TC-8).",
@@ -832,7 +832,7 @@
             ]
           },
           "implementation": [
-            "T1: create a throwaway MAUI app under `tests/Spikes/AesGcmMaui/`, kept out of `Redacta.sln` and with no entry under `samples/` (PRD Features Out). Look up the current MAUI workload install steps with context7 before running `dotnet workload install maui`.",
+            "T1: create a throwaway MAUI app under `tests/Spikes/AesGcmMaui/`, kept out of `Redacta.slnx` and with no entry under `samples/` (PRD Features Out). Look up the current MAUI workload install steps with context7 before running `dotnet workload install maui`.",
             "The app reads `AesGcm.IsSupported`. When true, it runs a round trip: random 16-byte key (ADR-0017 rule 4), `RandomNumberGenerator.GetBytes(12)` nonce, `new AesGcm(key, tagSizeInBytes: 16)` (ADR-0017 rule 2; the one-argument constructor is obsolete, SYSLIB0053), encrypt and decrypt a fixed throwaway string, and then decrypt with one tag byte flipped and expect `CryptographicException` (ADR-0017 rule 3). When false, show 'unsupported' without constructing `AesGcm`.",
             "Show only booleans and the exception type on screen and in logs, never the key, nonce or plaintext (TC-13, TC-50 gate).",
             "T2: boot an iOS simulator and an Android emulator, run the app on each (`-f net10.0-ios`, `-f net10.0-android`), and capture the result on iOS with AXe `describe-ui` and on Android with `adb logcat` or a screenshot. Note OS version, API level and runtime version for each.",
@@ -1034,7 +1034,7 @@
             ]
           },
           "implementation": [
-            "T1: create `tests/Redacta.Benchmarks` as a console project (`OutputType=Exe`) with a ProjectReference to `Redacta` only and the BenchmarkDotNet PackageReference (look up its current version with context7). Make `Main` `BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args)` so `--filter` and `--job` reach it. Keep it out of `Redacta.sln`.",
+            "T1: create `tests/Redacta.Benchmarks` as a console project (`OutputType=Exe`) with a ProjectReference to `Redacta` only and the BenchmarkDotNet PackageReference (look up its current version with context7). Make `Main` `BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args)` so `--filter` and `--job` reach it. Keep it out of `Redacta.slnx`.",
             "Analyzer benchmark: build the analyzer once in `[GlobalSetup]` with the generic recognizers (BE-CORE-4 pipeline, BE-RECGEN-1) and benchmark `Analyze` on fixed short and long synthetic strings that include `4111111111111111`; never construct the analyzer inside a `[Benchmark]` method. Anonymizer benchmark: compute analyzer results in `[GlobalSetup]`, then benchmark replace and mask operators (BE-ANON-2).",
             "Add `[MemoryDiagnoser]` and no validators, assertions or thresholds (R48, TC-9, NFR-05).",
             "T2 in `ci.yml`: add job `CI-bench` running `dotnet run -c Release --project tests/Redacta.Benchmarks -- --filter '*' --job short`, then `cat BenchmarkDotNet.Artifacts/results/*-report-github.md >> $GITHUB_STEP_SUMMARY` (the default markdown exporter writes that file; confirm in T3). The job can fail only on a build or crash, never on timings.",
@@ -1357,7 +1357,7 @@
               "title": "C# golden extractor that parses parametrize tuples from upstream test files as text",
               "owns": [
                 "tests/Redacta.GoldenExtractor/",
-                "Redacta.sln"
+                "Redacta.slnx"
               ]
             },
             {
@@ -1387,7 +1387,7 @@
             ]
           },
           "implementation": [
-            "Build order: extractor console project in tests/Redacta.GoldenExtractor/, then the harness in tests/Redacta.Tests/Golden/Harness/, then tests on synthetic upstream-style files in tests/Redacta.Tests/Golden/ExtractorTests/. The extractor reads upstream .py files as text and never runs Python (TC-36, ADR-0006 rule 5, decision 86). Add the extractor project to `Redacta.sln` so CI-build builds and tests it.",
+            "Build order: extractor console project in tests/Redacta.GoldenExtractor/, then the harness in tests/Redacta.Tests/Golden/Harness/, then tests on synthetic upstream-style files in tests/Redacta.Tests/Golden/ExtractorTests/. The extractor reads upstream .py files as text and never runs Python (TC-36, ADR-0006 rule 5, decision 86). Add the extractor project to `Redacta.slnx` so CI-build builds and tests it.",
             "Write a small reader for Python literals: strings in single, double, triple and raw form, implicit concatenation across lines (test_email_recognizer.py:24-26), numbers, None/True/False, nested tuples and lists, and comments inside lists (test_au_abn_recognizer.py:20-31). Then find each @pytest.mark.parametrize whose first argument begins text, expected_len or iban, expected_len. Of the 13 shapes the main ones are (text, expected_len, expected_positions, expected_score_ranges) in test_au_abn_recognizer.py:17-37, (text, expected_len, expected_positions), (text, expected_len) and (iban, expected_len, expected_res) in test_iban_recognizer.py.",
             "When the second parametrize argument is a name, resolve it from a top-level literal assignment in the same file: palindrome_test_set and verhoeff_test_set (test_in_aadhaar_recognizer.py:58, :85) and PREDEFINED_CASES (test_analyzer_engine_normalization.py:199, whose recognizer classes stay identifier strings). YAML_ENTRIES (test_recognizers_loader_utils.py:676) is assigned from the function call _yaml_entries(), not a literal, so exit with an unresolved-name error naming it rather than guessing. The score value \"max\" means 1.0 (test_au_abn_recognizer.py:52-53, conftest.py:103-105).",
             "Write one JSON fixture per case with upstream file, test function, zero-based case index (the stable test id, in the format QA-FOUND-1's deviations.json schema uses), text, expected_len, expected positions, expected score ranges and entities when given. Set a nonBmp flag when the text holds a surrogate pair (char.IsSurrogate): offsets there need manual UTF-16 conversion because upstream counts code points (TC-23, DET-2). Never convert automatically.",
@@ -3355,7 +3355,7 @@
             "Data/: write 50 English and 50 Spanish sentences by hand (no external NER dataset, no pass threshold: PRD Features Out, NFR-04, decision 73) as JSON records with id, language, text and expected entities as entity type (a canonical Presidio name from the TC-24 table, or an upper-cased pass-through category) plus the surface value, so the loader computes UTF-16 offsets itself and hand-written numbers cannot drift. Include persons, locations, organizations, e-mail and phone numbers, and a few non-BMP characters for offsets.",
             "Tests/: a loader that resolves each value to its offsets, and a runner that analyzes every sentence with AzureLanguageRecognizer built from the maintainers' resource, reading the endpoint from AZURE_LANGUAGE_ENDPOINT, the name azure-integration.yml (DEVOPS-FOUND-7) sets, and the credential from the federated login. Compute precision and recall per language and per entity type (a hit is the same type, Start and End) and write them to the GitHub job summary and a report file; assert nothing about their values (TC-40, NFR-04).",
             "Hard assertions, which are the ones that can fail (TC-40): mapping (every returned type is a table name or the upper-cased category, TC-24, TC-25); offsets (for each returned span, text[Start..End] equals the expected surface value for that hit, PRV-2.9); chunk-boundary merging (build a document of about 6,000 elements from the sample sentences with filler so an expected entity straddles the 5,120-element cut inside the overlap, and expect exactly one result with the union span, TC-30, ADR-0011 rule 5).",
-            "Keep the project off the pull request path (TC-40, decision 64, ADR-0002 rule 5): do not add it to Redacta.sln or to any workflow other than azure-integration.yml, and make the tests fail with a clear message when the environment variables are absent. Use only the constructors and AddAzureLanguage from BE-AZURE-2; no Azure resource or key is created by the project (PRD Features Out).",
+            "Keep the project off the pull request path (TC-40, decision 64, ADR-0002 rule 5): do not add it to Redacta.slnx or to any workflow other than azure-integration.yml, and make the tests fail with a clear message when the environment variables are absent. Use only the constructors and AddAzureLanguage from BE-AZURE-2; no Azure resource or key is created by the project (PRD Features Out).",
             "T3: dispatch azure-integration.yml from the branch, open the job summary and confirm both languages report precision and recall and all three assertion groups passed; fix sentences whose expectation was wrong, never loosen an assertion to make a run green."
           ]
         },
@@ -5294,7 +5294,7 @@
             "T1: follow `docs/maintainers/upstream-sync.md` for the TC-49 paths, port or record what it finds, and bump `docs/parity/upstream-sha.txt` and `docs/parity/deviations.json` in one PR (ADR-0024 rule 3, US-23 AC2).",
             "T2: in `src/Redacta/Redacta.csproj` set `Description`, `PackageTags` and `PackageReadmeFile` (pack the README with `<None Include=\"..\\..\\README.md\" Pack=\"true\" PackagePath=\"\\\" />`). Set no `Version`: MinVer reads the tag. Keep the id free of `Presidio` and add no personal names (ADR-0016 rules 2 and 6).",
             "T2 tagging: tag the merged commit `Redacta-v0.1.0` and push it as `ruben-maroonedai` (`GH_TOKEN=$(gh auth token --user ruben-maroonedai) git push origin Redacta-v0.1.0`). `release.yml` packs only Redacta and publishes through Trusted Publishing; the first push of a new id needs no key (ADR-0015, R24, R25). Confirm the version appears in `https://api.nuget.org/v3-flatcontainer/redacta/index.json`; publish no Docker image (PRD Features Out).",
-            "T3: create `tests/Smoke/PackageInstall/Core/` as a console app with `PackageReference Redacta` at the published version and a `tests/Smoke/PackageInstall/nuget.config` that clears sources and keeps only nuget.org, so a ProjectReference or local feed can never satisfy it. Keep it out of `Redacta.sln`. Retry restore with backoff while nuget.org indexes the new package.",
+            "T3: create `tests/Smoke/PackageInstall/Core/` as a console app with `PackageReference Redacta` at the published version and a `tests/Smoke/PackageInstall/nuget.config` that clears sources and keeps only nuget.org, so a ProjectReference or local feed can never satisfy it. Keep it out of `Redacta.slnx`. Retry restore with backoff while nuget.org indexes the new package.",
             "T3 program: analyze `\"4111111111111111\"` through the analyzer from BE-CORE-4 and anonymize the result with the default operator from BE-ANON-1 and BE-ANON-2; exit non-zero unless the entity is `CREDIT_CARD` and the output is `<CREDIT_CARD>`. Later release stories add sibling folders to the same directory."
           ]
         },
@@ -5398,7 +5398,7 @@
           ],
           "owns": [
             "samples/Redacta.Samples.Worker/",
-            "Redacta.sln"
+            "Redacta.slnx"
           ],
           "depends_on": [
             "BE-HOST-1",
@@ -5428,7 +5428,7 @@
             "Key handling: bind a Base64 string holding 16, 24 or 32 raw bytes through the options type (R50, ADR-0017 rules 4 and 7, ANO-12.6), with no string-to-key conversion. Ship no key in `appsettings.json`; document `dotnet user-secrets` or an env var in a sample README, generated with `openssl rand -base64 32`, and fail startup when the key is missing or the wrong length.",
             "Per message: analyze with `IPiiAnalyzer`, anonymize with an `encrypt` `OperatorConfig` per detected entity type (BE-ANON-3, ANO-12), pass `AnonymizerResult.Text` to an in-sample stub downstream step that changes the text around the placeholders, then re-locate each `OperatorResult` in the returned text by ordinal `IndexOf(item.Text)` and rebuild its start and end (ANO-7: offsets refer to the output text). Each encryption uses a fresh nonce, so the ciphertexts are unique and `IndexOf` is unambiguous.",
             "Call `IDeanonymizer.Deanonymize` with a `decrypt` config and the rebuilt items (ANO-14, ANO-12.3: a wrong key or altered ciphertext throws). Log only counts and entity types, never input text, ciphertext or the key (TC-13, TC-50).",
-            "T2: run `dotnet run --project samples/Redacta.Samples.Worker` with a generated key and confirm the restored text equals the original, then run once with a different key and confirm the exception. Add the sample to `Redacta.sln` so CI-build compiles it."
+            "T2: run `dotnet run --project samples/Redacta.Samples.Worker` with a generated key and confirm the restored text equals the original, then run once with a different key and confirm the exception. Add the sample to `Redacta.slnx` so CI-build compiles it."
           ]
         },
         {

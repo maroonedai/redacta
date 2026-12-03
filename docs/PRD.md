@@ -447,12 +447,13 @@ The server and client are deployed separately and versioned independently (ADR-0
 #### 9. CI and publishing (ADR-0014, ADR-0015)
 
 - **TC-42** MUST: GitHub Actions builds, tests and packs on every PR. Publishing uses nuget.org Trusted Publishing (GitHub OIDC), with no stored API key (ADR-0015).
-  - Blocker: the `maroonedai` nuget.org organization exists (created 2026-12-02), but its email is not confirmed and the Trusted Publishing policy is not set up yet. Uploads stay blocked until the email is confirmed (nuget.org organization page, 2026-12-02: "Uploading packages requires that you confirm your organization account").
+  - Blocker: the `maroonedai` nuget.org organization exists and its email is confirmed (both 2026-12-02; nuget.org blocks uploads until it is, per its organization page: "Uploading packages requires that you confirm your organization account"), but the Trusted Publishing policy is not set up yet.
   - Trusted Publishing policies have a scope for publishing new packages, so the first push of a never-published package ID needs no API key.
 - **TC-43** MUST: builds are deterministic, with `ContinuousIntegrationBuild=true` in CI, SourceLink (built into the .NET SDK for GitHub), `.snupkg` symbol packages and embedded untracked sources.
 - **TC-44** MUST: each package is versioned and released independently with MinVer 8.0.0 and a per-package git tag prefix (ADR-0014). Only the tagged package is packed. Each package ships 0.x previews as its phase lands, then 1.0.0. A package MUST NOT reach 1.0.0 before its Redacta dependencies have (ADR-0014 rule 5); `Redacta.AspNetCore` and `Redacta.Client` therefore reach 1.0.0 only after Phase 5. Tags are `<PackageId>-v<SemVer>` (decision 108), and each Redacta dependency is packed with an explicit, already-published minimum version (decision 107, ADR-0029).
 - **TC-45** SHOULD: `EnablePackageValidation` with a baseline version per package, so CI catches breaking API changes that the independent SemVer would otherwise hide. The baseline is set from each package\'s 1.0.0; 0.x previews are not checked, because SemVer allows breaking changes there (decision 117).
 - Docs: docfx to GitHub Pages (decision 22), built in the same workflow.
+- Solution: one `Redacta.slnx` at the repo root, in the XML solution format, which `dotnet new sln` creates by default from .NET 10 (https://learn.microsoft.com/en-us/dotnet/core/compatibility/sdk/10.0/dotnet-new-sln-slnx-default). There is no `.sln` file (decision 120).
 
 #### 10. Licensing and attribution (ADR-0016)
 
@@ -592,7 +593,7 @@ Phases follow build order. The total is 16 to 18 weeks of one developer's side-p
 | **Phase 5: `Redacta.Image` and `Redacta.Image.Dicom`.** `IOcrEngine`, Azure Document Intelligence Read (default) and Vision Read (opt-in) (about 3 to 4 days), SkiaSharp redaction, `fo-dicom` redaction, MAUI docs snippet. | Backlog | Sprints 8–9, weeks 15 to 18 (2027-03-15 to 2027-04-11) |
 | **Releases.** 0.x previews as each phase lands, then 1.0.0 per package. `Redacta` reaches 1.0.0 in Sprint 7, with `Redacta.Hosting` and `Redacta.Azure`, once the text DTOs (TC-34) exist (decision 95). No package reaches 1.0.0 before its Redacta dependencies. Docs site complete, worker sample, final deviation list, upstream SHA recorded. | Backlog | After each package's phase |
 
-Dependencies: the nuget.org `maroonedai` organization (created 2026-12-02) must have a confirmed email and a Trusted Publishing policy before the first publish. Phases 2 to 5 depend on Phase 1's interfaces. If time runs out, defer Phase 4 or 5 and not Phase 1 to 3. Deferring Phase 5 leaves `Redacta.AspNetCore` and `Redacta.Client` at 0.x (decision 69).
+Dependencies: the nuget.org `maroonedai` organization (created and email-confirmed 2026-12-02) must have a Trusted Publishing policy before the first publish. Phases 2 to 5 depend on Phase 1's interfaces. If time runs out, defer Phase 4 or 5 and not Phase 1 to 3. Deferring Phase 5 leaves `Redacta.AspNetCore` and `Redacta.Client` at 0.x (decision 69).
 
 ### Decision Log
 
@@ -718,6 +719,7 @@ All decisions were confirmed by the user. Decisions 1 to 26 came from a grilling
 | 2026-12-02 | 117. Package validation (TC-45) starts from each package's 1.0.0; 0.x previews are not checked. | SemVer allows breaking changes in 0.x. | Start from the first 0.x publish |
 | 2026-12-02 | 118. `RedactaOptions.Entities` is the default entity list for a request that names none; a request's list overrides it, and every recognizer stays registered. (R35) | Matches upstream's per-call entities with a configurable default. | Filter which recognizers are registered |
 | 2026-12-02 | 119. Deviation-list entries have a kind: `test` (an upstream test id; the stale check applies) or `behavior` (a deliberate difference with no failing upstream test; exempt from the stale check). (TC-38) | Behavior differences such as decisions 91 and 114 have no failing upstream test to tie to. | A separate list for behavior differences |
+| 2026-12-02 | 120. The solution file is `Redacta.slnx`, not `Redacta.sln`. (CI and publishing) | `.slnx` is what `dotnet new sln` creates by default in the .NET 10 SDK and is simpler to read and merge. | `Redacta.sln` created with `--format sln` |
 
 ### Change Log
 
@@ -742,8 +744,9 @@ All decisions were confirmed by the user. Decisions 1 to 26 came from a grilling
 | 2026-12-02 | Remaining conflicts from the implementation steps: decisions 114 to 119 (DET-2, TC-34, R47 and IMG-7, TC-45, R35, TC-38). | Owner answers. |
 | 2026-12-01 | Decision 14 no longer cites ADR-0010 and ADR-0013; decisions 76 and 77 record them. | The new decision-to-ADR index check found the stale citation. |
 | 2026-12-01 | Third independent review: decisions 93 to 95 and ADR-0023, ADR-0024; upstream disabled-recognizer count corrected to 70; cited upstream line ranges corrected. | Review findings and owner answers. |
+| 2026-12-02 | Decision 120: the solution file is `Redacta.slnx` (CI and publishing section, Decision Log). | Owner decision. |
 | 2026-12-02 | Readiness check fixes: DDD IMG-7 marks language-required as a deviation from upstream; country context-word counts corrected to 218 of 591 (PRD feasibility row, decision 99, ADR-0026); upload-blocking rule sourced; DEVOPS-FOUND-6 acceptance criterion now checks the email confirmation. | Readiness check findings. |
-| 2026-12-02 | The `maroonedai` nuget.org organization now exists (profile `nuget.org/profiles/maroonedai`); context, TC-42 blocker, GTM channels, launch sequence, phase dependencies and decision 24 updated. Its email confirmation, Trusted Publishing policy and prefix request remain in DEVOPS-FOUND-6. | The owner created the organization. |
+| 2026-12-02 | The `maroonedai` nuget.org organization now exists (profile `nuget.org/profiles/maroonedai`); context, TC-42 blocker, GTM channels, launch sequence, phase dependencies and decision 24 updated. Its email was confirmed the same day; the Trusted Publishing policy and prefix request remain in DEVOPS-FOUND-6. | The owner created the organization. |
 
 ---
 
